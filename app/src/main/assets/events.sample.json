@@ -624,8 +624,8 @@
     "isFallback": false,
     "isMilestone": true,
     "title": "돌잡이",
-    "text": "사회자: \"자~ {name} 아기, 무엇을 잡을까요~?\" 앞에 피아노 장난감, 판사봉, 5만 원권이 놓여 있다. 온 가족이 숨을 죽였다.",
-    "imageId": "img_infant_toys_001",
+    "text": "사회자: \"자~ {name} 아기, 무엇을 잡을까요~?\" 돌상 위에 피아노 장난감, 판사봉, 5만 원권, 실, 연필, 마이크, 청진기가 놓여 있다. 온 가족이 숨을 죽였다.",
+    "imageId": "img_infant_doljabi_table_001",
     "conditions": {
       "stats": {},
       "requiredFlags": [],
@@ -751,6 +751,146 @@
             "chanceWeights": {
               "운": 3
             }
+          }
+        ],
+        "alwaysAvailable": true,
+        "conditionReview": "infant_baseline",
+        "alwaysAvailableReason": "영아기 기본 선택지는 초기 능력치 조건 없이 제공"
+      },
+      {
+        "choiceId": "D",
+        "label": "실을 잡는다",
+        "statDelta": {
+          "건강": 4,
+          "사회성": 1,
+          "행복": -2
+        },
+        "resultText": "실을 잡자 할머니가 \"아이고, 명이 길겠네!\" 하며 제일 크게 웃었다. 그날부터 할머니는 내 밥에 콩을 두 배로 넣었다. 오래 살라고.",
+        "addFlags": [
+          "longevity_thread"
+        ],
+        "outcomes": [
+          {
+            "outcomeId": "d_primary",
+            "text": "실을 잡자 할머니가 \"아이고, 명이 길겠네!\" 하며 제일 크게 웃었다. 그날부터 할머니는 내 밥에 콩을 두 배로 넣었다. 오래 살라고.",
+            "chance": 100,
+            "primary": true,
+            "hidden": false,
+            "death": false,
+            "statDelta": {
+              "건강": 4,
+              "사회성": 1,
+              "행복": -2
+            },
+            "addFlags": [
+              "longevity_thread"
+            ],
+            "lifeDelta": 10
+          }
+        ],
+        "alwaysAvailable": true,
+        "conditionReview": "infant_baseline",
+        "alwaysAvailableReason": "영아기 기본 선택지는 초기 능력치 조건 없이 제공"
+      },
+      {
+        "choiceId": "E",
+        "label": "연필을 잡는다",
+        "statDelta": {
+          "지력": 4,
+          "운": 1,
+          "행복": -2
+        },
+        "resultText": "연필을 잡더니 돌상 위에서 데굴데굴 굴렸다. 아빠가 \"벌써 찍는 법을 아네!\" 하며 감탄했다. 엄마는 그날 밤 학습지를 신청했다.",
+        "addFlags": [
+          "study_pencil"
+        ],
+        "outcomes": [
+          {
+            "outcomeId": "e_primary",
+            "text": "연필을 잡더니 돌상 위에서 데굴데굴 굴렸다. 아빠가 \"벌써 찍는 법을 아네!\" 하며 감탄했다. 엄마는 그날 밤 학습지를 신청했다.",
+            "chance": 100,
+            "primary": true,
+            "hidden": false,
+            "death": false,
+            "statDelta": {
+              "지력": 4,
+              "운": 1,
+              "행복": -2
+            },
+            "addFlags": [
+              "study_pencil"
+            ],
+            "lifeDelta": 10
+          }
+        ],
+        "alwaysAvailable": true,
+        "conditionReview": "infant_baseline",
+        "alwaysAvailableReason": "영아기 기본 선택지는 초기 능력치 조건 없이 제공"
+      },
+      {
+        "choiceId": "F",
+        "label": "마이크를 잡는다",
+        "statDelta": {
+          "사회성": 4,
+          "행복": 2,
+          "지력": -2
+        },
+        "resultText": "마이크를 잡자마자 옹알이로 수상 소감을 했다. 하객들이 앙코르를 외쳤다. 그날 이후 동화책을 펴 주면 읽는 대신 노래를 부른다.",
+        "addFlags": [
+          "stage_mic"
+        ],
+        "outcomes": [
+          {
+            "outcomeId": "f_primary",
+            "text": "마이크를 잡자마자 옹알이로 수상 소감을 했다. 하객들이 앙코르를 외쳤다. 그날 이후 동화책을 펴 주면 읽는 대신 노래를 부른다.",
+            "chance": 100,
+            "primary": true,
+            "hidden": false,
+            "death": false,
+            "statDelta": {
+              "사회성": 4,
+              "행복": 2,
+              "지력": -2
+            },
+            "addFlags": [
+              "stage_mic"
+            ],
+            "lifeDelta": 10
+          }
+        ],
+        "alwaysAvailable": true,
+        "conditionReview": "infant_baseline",
+        "alwaysAvailableReason": "영아기 기본 선택지는 초기 능력치 조건 없이 제공"
+      },
+      {
+        "choiceId": "G",
+        "label": "청진기를 잡는다",
+        "statDelta": {
+          "지력": 3,
+          "건강": 2,
+          "사회성": -2
+        },
+        "resultText": "청진기를 할아버지 배에 대고 한참을 진지하게 들었다. \"꾸르륵.\" 진단은 과식이었다. 그날 이후 소아과에 가면 울기는커녕 선생님 청진기부터 뺏는다.",
+        "addFlags": [
+          "doctor_stethoscope"
+        ],
+        "outcomes": [
+          {
+            "outcomeId": "g_primary",
+            "text": "청진기를 할아버지 배에 대고 한참을 진지하게 들었다. \"꾸르륵.\" 진단은 과식이었다. 그날 이후 소아과에 가면 울기는커녕 선생님 청진기부터 뺏는다.",
+            "chance": 100,
+            "primary": true,
+            "hidden": false,
+            "death": false,
+            "statDelta": {
+              "지력": 3,
+              "건강": 2,
+              "사회성": -2
+            },
+            "addFlags": [
+              "doctor_stethoscope"
+            ],
+            "lifeDelta": 10
           }
         ],
         "alwaysAvailable": true,

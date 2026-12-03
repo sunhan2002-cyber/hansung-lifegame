@@ -74,14 +74,15 @@ class Week13FrontendFinishTest {
 
     @Test
     fun `all authored automatic events are read with their stage, conditions and record-only effect`() {
-        assertEquals(49, rules.size)
+        assertEquals(53, rules.size)
         assertEquals(LifePeriod.entries.toSet(), rules.flatMap { it.event.periods }.toSet())
         rules.filter { it.recordOnly }.forEach { assertEquals(it.event.eventId, StatDelta(), it.event.statDelta) }
-        assertEquals(21, rules.count { it.recordOnly })
+        assertEquals(25, rules.count { it.recordOnly })
         assertTrue(rules.filterNot { it.recordOnly }.all { it.event.statDelta != StatDelta() })
         rules.filter { it.stage == AutomaticEventStage.AFTER_EVENT }.forEach { assertNotNull(it.afterEventId) }
         assertEquals(
-            setOf("auto_infant_dol_photo_music", "auto_infant_dol_photo_gavel", "auto_infant_dol_photo_cash"),
+            setOf("auto_infant_dol_photo_music", "auto_infant_dol_photo_gavel", "auto_infant_dol_photo_cash",
+                "auto_infant_dol_photo_thread", "auto_infant_dol_photo_pencil", "auto_infant_dol_photo_mic", "auto_infant_dol_photo_stethoscope"),
             rules.filter { it.dedupeKey == "auto_infant_dol_photo" }.map { it.event.eventId }.toSet(),
         )
         assertEquals(StatDelta(health = -2), ruleById.getValue("auto_infant_cold").event.statDelta)
@@ -164,7 +165,7 @@ class Week13FrontendFinishTest {
     fun `the doljabi photo follows the actual doljabi choice right after it`() {
         val trace = play(20261116L + 3)
         val dolIndex = trace.indexOfFirst { it.before?.pendingDecisionId == "infant_007" }
-        val choiceFlag = trace[dolIndex].step.state.flags.first { it in setOf("music_toy", "judge_gavel", "cash_grabber") }
+        val choiceFlag = trace[dolIndex].step.state.flags.first { it in setOf("music_toy", "judge_gavel", "cash_grabber", "longevity_thread", "study_pencil", "stage_mic", "doctor_stethoscope") }
         // 결과 화면 → 다음 단계가 돌잡이 사진 자동 사건이다.
         val next = trace[dolIndex + 1].step.automaticEvent
         assertNotNull(next)
@@ -172,6 +173,10 @@ class Week13FrontendFinishTest {
             "music_toy" to "auto_infant_dol_photo_music",
             "judge_gavel" to "auto_infant_dol_photo_gavel",
             "cash_grabber" to "auto_infant_dol_photo_cash",
+            "longevity_thread" to "auto_infant_dol_photo_thread",
+            "study_pencil" to "auto_infant_dol_photo_pencil",
+            "stage_mic" to "auto_infant_dol_photo_mic",
+            "doctor_stethoscope" to "auto_infant_dol_photo_stethoscope",
         ).getValue(choiceFlag)
         assertEquals(expected, next!!.eventId)
         assertEquals(StatDelta(), next.appliedDelta)

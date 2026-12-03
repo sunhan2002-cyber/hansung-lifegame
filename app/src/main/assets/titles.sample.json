@@ -450,6 +450,62 @@
     "isDefault": false
   },
   {
+    "titleId": "title_thread_baby",
+    "text": "백 살 예약",
+    "description": "돌잡이에서 실을 잡았다. 할머니는 그날부터 내 밥에 콩을 두 배로 넣었다.",
+    "priority": 24,
+    "conditions": {
+      "minStats": {},
+      "requiredFlags": [
+        "longevity_thread"
+      ],
+      "blockedFlags": []
+    },
+    "isDefault": false
+  },
+  {
+    "titleId": "title_pencil_baby",
+    "text": "연필 굴리던 아기",
+    "description": "돌잡이에서 연필을 데굴데굴 굴렸다. 아빠는 감탄했고, 엄마는 그날 밤 학습지를 신청했다.",
+    "priority": 24,
+    "conditions": {
+      "minStats": {},
+      "requiredFlags": [
+        "study_pencil"
+      ],
+      "blockedFlags": []
+    },
+    "isDefault": false
+  },
+  {
+    "titleId": "title_mic_baby",
+    "text": "돌잔치 수상 소감",
+    "description": "돌잡이에서 마이크를 잡고 옹알이로 수상 소감을 했다. 하객들이 앙코르를 외쳤다.",
+    "priority": 24,
+    "conditions": {
+      "minStats": {},
+      "requiredFlags": [
+        "stage_mic"
+      ],
+      "blockedFlags": []
+    },
+    "isDefault": false
+  },
+  {
+    "titleId": "title_doctor_baby",
+    "text": "할아버지 주치의",
+    "description": "돌잡이 청진기로 할아버지 배를 진찰했다. 진단은 과식이었다.",
+    "priority": 24,
+    "conditions": {
+      "minStats": {},
+      "requiredFlags": [
+        "doctor_stethoscope"
+      ],
+      "blockedFlags": []
+    },
+    "isDefault": false
+  },
+  {
     "titleId": "title_chick",
     "text": "노랑이 보호자",
     "description": "학교 앞에서 500원에 데려온 병아리를 닭이 될 때까지 키웠다.",

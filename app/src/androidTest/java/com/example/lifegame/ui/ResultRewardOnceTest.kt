@@ -13,6 +13,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -248,18 +250,23 @@ class ResultRewardOnceTest {
         }
         compose.mainClock.advanceTimeByFrame()
         advance(TAP_GUARD_MILLIS + 50)
-        // 실제 플레이 화면에서는 첫 사건(돌잡이) 앞에 컷신이 먼저 나온다(2026-11-13). 건너뛰면 같은 그림을
-        // 선노출로 다시 보여 주지 않고 본문부터 나온다.
-        if (compose.onAllNodesWithTag("doljabi_cutscene").fetchSemanticsNodes().isNotEmpty()) {
-            tap("doljabi_cutscene_skip")
-            advance(16)
-            awaitTag("decision_body")
-            tap("decision_body")
+        // 실제 플레이 화면에서는 첫 사건(돌잡이) 앞에 새 인생 프롤로그가 먼저 나온다(2026-12-03). 건너뛰면 돌잡이 그림에서
+        // 물건을 골라 확인하고, 그 결과는 결정 화면이 보여 준다. 물건 자리는 그림을 다 읽은 뒤에 생긴다.
+        if (compose.onAllNodesWithTag("life_prologue").fetchSemanticsNodes().isNotEmpty()) {
+            // 건너뛰기(맨 위)와 확인(맨 아래)은 이 테스트의 대상이 아니라서, 360×740 틀이 창보다 길어도 닿도록 접근성 클릭으로 누른다.
+            compose.onNodeWithTag("prologue_skip").performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeByFrame()
+            awaitTag("doljabi_item_A", timeoutMs = 15_000)
             advance(TAP_GUARD_MILLIS + 50)
+            tap("doljabi_item_${requireNotNull(state().decision).choices.first { it.available }.choiceId}")
+            compose.onNodeWithTag("doljabi_confirm").performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeByFrame()
+            awaitTag("outcome_text")
         } else {
             revealChoices()
+            tap("decision_choice_${firstAvailableKey()}")
         }
-        tap("decision_choice_${firstAvailableKey()}")
+        assertEquals("선택은 한 번 반영된다", 1, saved().choices.size)
         advance(CHANGE_HOLD_MILLIS + 800)
         val speed = state().speed
         val recorded = saved().choices.size
