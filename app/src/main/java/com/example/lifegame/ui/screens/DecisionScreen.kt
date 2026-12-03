@@ -114,6 +114,8 @@ import com.example.lifegame.domain.model.ResultAnimationStatus
 import com.example.lifegame.ui.DecisionChoiceUi
 import com.example.lifegame.ui.DecisionUi
 import com.example.lifegame.ui.OutcomeUi
+import com.example.lifegame.domain.interaction.SpecialScenes
+import com.example.lifegame.ui.interaction.SpecialSceneOverlay
 import com.example.lifegame.ui.PeriodPlayUiState
 import com.example.lifegame.ui.avatar.PlayerAvatar
 import com.example.lifegame.ui.avatar.PlayerPortrait
@@ -258,6 +260,8 @@ fun DecisionScreen(
         mutableStateOf(if (outcome != null || previewShownBefore) decision.text.length else 0)
     }
     var detailsOpen by remember { mutableStateOf(false) }
+    val interactiveScene = remember(decision.eventId) { SpecialScenes.forEvent(decision.eventId) }
+    var interactionOpen by rememberSaveable(introKey) { mutableStateOf(false) }
     var motion by remember { mutableStateOf(FilmMotion()) }
     var popupOpen by remember { mutableStateOf(false) }
     val popupProgress = remember { Animatable(0f) }
@@ -422,6 +426,16 @@ fun DecisionScreen(
     )
     // 고른 카드: 키 없는 상태라 고르는 순간 introKey가 바뀌어도(같은 프레임에 결과가 나온다) 남는다.
     val choicePick = rememberChoicePick(eventId = decision.eventId, showingOutcome = outcome != null)
+    // Scene objects and original cards share the identical one-shot dispatch and lock checks.
+    val submitChoice: (String) -> Unit = { id ->
+        if (outcome == null && chosenId == null && decision.choices.any { it.choiceId == id && it.available }) {
+            chosenId = id
+            pickTapGuard = true
+            interactionOpen = false
+            choicePick.onPick(decision.eventId, decision.choices, id)
+            onChoose(id)
+        }
+    }
     // 저장된 연출 상태상 이미 끝난 결과는 앱을 다시 열어도 칩 · 큰 결과를 다시 띄우지 않는다.
     val resultChangesShownBefore = resultDisplayId != null &&
         state.presentation.resultAnimation == ResultAnimationStatus.CONSUMED
@@ -551,6 +565,15 @@ fun DecisionScreen(
                         )
                     }
                     if (choicesVisible) {
+                        if (outcome == null && interactiveScene != null) {
+                            androidx.compose.material3.TextButton(
+                                onClick = { interactionOpen = true },
+                                enabled = chosenId == null && !swallowTaps && !pickTapGuard,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("open_special_scene"),
+                            ) {
+                                Text("장면에서 직접 선택", color = LifeGamePaper, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                         DecisionSheet(
                             firstChoiceModifier = Modifier.bringIntoViewRequester(choicesInView),
                             decision = decision,
@@ -559,16 +582,7 @@ fun DecisionScreen(
                             chosenId = chosenId,
                             showChoiceDetails = showChoiceDetails,
                             onToggleDetails = { showChoiceDetails = !showChoiceDetails },
-                            onChoose = { id ->
-                                // 같은 화면에서 두 번 눌러도 한 번만 넘긴다(VM도 결과가 있으면 무시한다).
-                                if (chosenId == null) {
-                                    chosenId = id
-                                    pickTapGuard = true
-                                    // 표시 상태만 먼저 남긴다(카드의 자리와 마지막 모습). 콜백은 그대로 곧바로 한 번.
-                                    choicePick.onPick(decision.eventId, decision.choices, id)
-                                    onChoose(id)
-                                }
-                            },
+                            onChoose = submitChoice,
                             onContinue = onContinue,
                             changeKey = introKey,
                             resultChangesShownBefore = resultChangesShownBefore,
@@ -607,6 +621,10 @@ fun DecisionScreen(
         }
     }
 
+    if (interactionOpen && interactiveScene != null && outcome == null && chosenId == null) {
+        SpecialSceneOverlay(decision = decision, scene = interactiveScene, onChoose = submitChoice,
+            onDismiss = { interactionOpen = false })
+    }
     if (detailsOpen) {
         LifeFactsSheet(
             facts = state.facts,
