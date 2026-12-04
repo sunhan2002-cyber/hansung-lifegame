@@ -163,9 +163,9 @@ class IterationScreensTest {
         compose.onAllNodesWithTag("log_kind_story", useUnmergedTree = true).assertCountEquals(0)
         compose.onAllNodesWithText("그해 이야기", useUnmergedTree = true).assertCountEquals(0)
         compose.onAllNodesWithText("노년기 · 2번째 해", substring = true, useUnmergedTree = true).assertCountEquals(0)
-        compose.onNodeWithTag("year_log_header_0", useUnmergedTree = true).assertTextEquals("2번째 해")
+        compose.onNodeWithTag("year_log_header_0", useUnmergedTree = true).assertTextEquals("노년기")
         compose.onAllNodesWithTag("year_log_header_1", useUnmergedTree = true).assertCountEquals(0)
-        compose.onNodeWithTag("year_log_header_2", useUnmergedTree = true).assertTextEquals("1번째 해")
+        compose.onAllNodesWithTag("year_log_header_2", useUnmergedTree = true).assertCountEquals(0)
     }
 
     /**
@@ -214,11 +214,16 @@ class IterationScreensTest {
 
     @Test
     fun aiConsentTextOnASmallScreenSaysThePhotoIsSent() {
-        setSmall { CharacterSelectScreen(starters = emptyList(), onStart = {}, aiFace = true) }
+        var uploads = 0
+        setSmall { CharacterSelectScreen(starters = emptyList(), onStart = {}, aiFace = true,
+            onRequestFaceSheet = { _, _ -> uploads++ }) }
         compose.onNodeWithTag("photo_pick").performScrollTo().performClick()
-        compose.onNodeWithText("OpenAI", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("PC 중계 서버를 거쳐 OpenAI", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("생성에는 API 사용료", substring = true).assertExists()
+        assertEquals(0, uploads)
         save("small_ai_consent.png")
         compose.onNodeWithTag("photo_consent_no").performClick()
         compose.onNodeWithTag("photo_message").assertExists()
+        assertEquals(0, uploads)
     }
 }

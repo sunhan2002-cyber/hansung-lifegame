@@ -2,6 +2,7 @@ package com.example.lifegame.ui
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -15,11 +16,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.lifegame.MainActivity
+import com.example.lifegame.ui.screens.TAP_GUARD_MILLIS
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -28,7 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 7주차 v4 흐름: 홈 → 프로필 만들기 → 장 표지(초점) → 자동 진행 → 결정 · 돌발 → 결과.
+ * 7주차 v4 흐름: 홈 → 프로필 만들기 → (새 인생 프롤로그 → 돌잡이 고르기) → 장 표지(초점) → 자동 진행 → 결정 · 돌발 → 결과.
  * 실제 Activity와 assets 데이터를 쓴다. 화면 캡처는 앱 외부 파일 폴더의 week7-frontend에 남긴다.
  */
 @RunWith(AndroidJUnit4::class)
@@ -49,7 +52,16 @@ class Week7FlowSmokeTest {
         composeRule.onNodeWithText("남").performClick()
         composeRule.onNodeWithTag("dice_roll").performScrollTo().performClick()
         composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag("dice_tendency").fetchSemanticsNodes().isNotEmpty() }
-        composeRule.onNodeWithText("이 인생 시작하기").performClick()
+        // 새 인생은 프롤로그 → 돌잡이 고르기(첫 사건)로 시작한다(2026-12-03). 프롤로그는 움직임을 허용하면 저절로 흘러가서
+        // 시계가 저절로 가면 기다리는 동안 끝까지 넘어가 버린다. 이 구간만 시계를 멈추고 직접 넘긴다.
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.onNodeWithText("이 인생 시작하기").performClick()
+            skipThePrologueAndPickTheFirstItem()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+        composeRule.onNodeWithText("계속하기").performScrollTo().performClick()
 
         // 영아기는 초점 없이 바로 진행되고(매해 사건 보장), 첫 장 표지는 유년기에 나온다.
         // 결정 화면과 장 표지를 한 번씩 볼 때까지 진행한다.
@@ -102,6 +114,45 @@ class Week7FlowSmokeTest {
         assertTrue("한 판이 결말까지 완료돼야 한다", sawEnding)
     }
 
+    /** 시계를 멈춘 채 [tag]가 나타날 때까지 실제 시간을 조금씩 흘리며 한 프레임씩 넘긴다(그림 읽기 · 화면 이동). */
+    private fun awaitTagFrameByFrame(tag: String, timeoutMs: Long = 20_000) {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()) {
+            check(System.currentTimeMillis() < end) { "$tag 화면이 나타나지 않았다" }
+            Thread.sleep(10)
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+    }
+
+    private fun advanceClock(millis: Long) {
+        composeRule.mainClock.advanceTimeBy(millis)
+        composeRule.mainClock.advanceTimeByFrame()
+    }
+
+    /**
+     * 시계를 멈춘 상태에서: 프롤로그를 건너뛰고, 돌잡이 그림에서 첫 물건(피아노 장난감)을 골라 확인한 뒤 결과가 뜰 때까지 넘긴다.
+     * 결과 화면의 '계속하기'는 시계를 다시 흘린 뒤 누른다.
+     */
+    private fun skipThePrologueAndPickTheFirstItem() {
+        awaitTagFrameByFrame("life_prologue")
+        // 화면이 바뀐 직후 0.3초는 앞 화면 연타가 새 버튼을 누르지 않게 터치를 막는다(2026-11-09). 사람처럼 그 뒤에 누른다.
+        advanceClock(TAP_GUARD_MILLIS + 50)
+        saveScreenshot("04_prologue.png")
+        composeRule.onNodeWithTag("prologue_skip").performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        // 물건 자리는 돌상 그림을 다 읽은 뒤에 생긴다.
+        awaitTagFrameByFrame("doljabi_item_A")
+        advanceClock(TAP_GUARD_MILLIS + 50)
+        saveScreenshot("04_doljabi_pick.png")
+        composeRule.onNodeWithTag("doljabi_item_A").performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("doljabi_confirm").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.mainClock.advanceTimeByFrame()
+        awaitTagFrameByFrame("decision_outcome")
+        advanceClock(TAP_GUARD_MILLIS + 50)
+        saveScreenshot("04_doljabi_result.png")
+    }
+
     /** 돌발이면 팝업을 닫고, 고를 수 있는 첫 선택지(A)를 고른 뒤 결과에서 계속한다. */
     private fun resolveDecision(screenshot: Boolean) {
         if (composeRule.onAllNodesWithTag("incident_popup").fetchSemanticsNodes().isNotEmpty()) {
@@ -109,7 +160,7 @@ class Week7FlowSmokeTest {
             composeRule.onNodeWithText("사건 보기").performScrollTo().performClick()
             composeRule.waitForIdle()
         }
-        // 그림 선노출 → 본문 → 선택지 (2026-11-13). 첫 사건 앞 돌잡이 컷신은 2초 뒤 저절로 끝난다. 선노출이 뜨면 한 번 눌러 넘긴다.
+        // 그림 선노출 → 본문 → 선택지 (2026-11-13). 첫 사건(돌잡이)은 앞에서 프롤로그 · 돌잡이 고르기로 이미 지났다. 선노출이 뜨면 한 번 눌러 넘긴다.
         var sawPreview = false
         composeRule.waitUntil(timeoutMillis = 20_000) {
             if (composeRule.onAllNodesWithTag("scene_preview").fetchSemanticsNodes().isNotEmpty()) {

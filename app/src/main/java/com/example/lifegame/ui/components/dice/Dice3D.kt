@@ -194,13 +194,18 @@ private class DiceSurface(context: Context, onPresented: (String) -> Unit, onFai
     private var lastNonce = -1
     private var lastFrame = DiceFrame()
     private val nextFrame = Runnable { if (active) requestRender() }
-    private val presentSettledFrame = Runnable {
-        if (active) {
+    private var settledRefreshFrames = 0
+    private val presentSettledFrame = object : Runnable {
+        override fun run() {
+        if (active && settledRefreshFrames > 0) {
+            settledRefreshFrames--
             // Compose may remove the initial static overlay after the GL draw callback.
             // Refresh the View's surface hole and submit the settled scene once more
             // after that UI transaction, without leaving an idle render loop running.
             invalidate()
             requestRender()
+            if (settledRefreshFrames > 0) postOnAnimation(this)
+        }
         }
     }
     private val scene = DiceRenderer(
@@ -208,6 +213,9 @@ private class DiceSurface(context: Context, onPresented: (String) -> Unit, onFai
             onPresented(result)
             invalidate()
             if (result.endsWith(":settled") && active) {
+                // EGL completion precedes SurfaceControl presentation. A scrolled SurfaceView
+                // needs a bounded sequence of UI transactions, not one potentially coalesced draw.
+                settledRefreshFrames = 4
                 removeCallbacks(presentSettledFrame)
                 postOnAnimation(presentSettledFrame)
             }
@@ -237,6 +245,7 @@ private class DiceSurface(context: Context, onPresented: (String) -> Unit, onFai
         if (!value) {
             removeCallbacks(nextFrame)
             removeCallbacks(presentSettledFrame)
+            settledRefreshFrames = 0
             lastFrame = lastFrame.copy(animate = false)
             scene.frame = lastFrame
         }

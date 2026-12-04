@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
@@ -17,18 +18,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -36,25 +46,32 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.lifegame.data.ContentRepository
 import com.example.lifegame.data.V4ProgressStore
 import com.example.lifegame.domain.model.CutsceneStatus
 import com.example.lifegame.ui.images.ImageCandidate
 import com.example.lifegame.ui.images.PixelAssetLoader
+import com.example.lifegame.ui.images.ScenePresentation
 import com.example.lifegame.ui.images.coverPlacement
-import com.example.lifegame.ui.screens.CUTSCENE_FADE_MILLIS
-import com.example.lifegame.ui.screens.CUTSCENE_HOLD_MILLIS
+import com.example.lifegame.ui.screens.CHANGE_HOLD_MILLIS
 import com.example.lifegame.ui.screens.DOLJABI_EVENT_ID
 import com.example.lifegame.ui.screens.DOLJABI_IMAGE_DESCRIPTION
-import com.example.lifegame.ui.screens.CHANGE_HOLD_MILLIS
+import com.example.lifegame.ui.screens.DoljabiSpots
+import com.example.lifegame.ui.screens.DoljabiTable
+import com.example.lifegame.ui.screens.PROLOGUE_LINE_HOLD_MILLIS
+import com.example.lifegame.ui.screens.PROLOGUE_TYPE_MILLIS_PER_CHAR
+import com.example.lifegame.ui.screens.PROLOGUE_WAKE_MILLIS
 import com.example.lifegame.ui.screens.TAP_GUARD_MILLIS
+import com.example.lifegame.ui.screens.prologueScenes
+import com.example.lifegame.ui.screens.spoken
 import com.example.lifegame.ui.theme.LifeGamePicture
 import com.example.lifegame.ui.theme.LifeGameTheme
 import java.io.File
@@ -73,11 +90,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 2026-11-16 프론트엔드 마무리 과제의 기기 테스트.
- * - 과제 4: 실제 첫 화면 → 새 인생 → 프로필 "이 인생 시작하기" → 돌잡이 컷신 → 첫 사건(돌잡이). 완료 · 건너뛰기 · 뒤로가기 · 재생 중 종료 복원.
+ * 2026-11-16 프론트엔드 마무리 과제의 기기 테스트(2026-12-03 돌잡이 컷신을 새 인생 프롤로그 · 돌잡이 고르기로 바꿈).
+ * - 과제 4: 실제 첫 화면 → 새 인생 → 프로필 "이 인생 시작하기" → 프롤로그 → 돌잡이 고르기 → 첫 사건(돌잡이) 결과.
+ *   돌잡이 그림(고르기 전 · 결과 · 복원), 새 물건(실 · 연필 · 마이크 · 청진기)의 결과, 확인 연타, 건너뛰기 · 뒤로가기 ·
+ *   재생 중 종료 복원.
  * - 과제 2: 실제 ViewModel로 진행해 자동 사건 카드(능력치 변화 / 기록만)가 자동 진행 화면에 보이고, 이어하기에서 다시 적용되지 않는다.
- * - 과제 5: 360×640dp · 글자 200%에서 컷신 · 자동 사건 카드가 잘리지 않는다.
+ * - 과제 5: 360×640dp · 글자 200%에서 프롤로그 · 돌잡이 고르기 · 자동 사건 카드가 잘리지 않는다.
  * 실제 ViewModel은 테스트 전용 이름의 저장소를 쓰고 끝나면 지운다(에뮬레이터의 실제 저장은 건드리지 않음).
+ * 프롤로그는 움직임을 허용하면 저절로 흘러가므로(시계가 저절로 가면 기다리는 동안 끝까지 넘어간다) 시계를 멈추고 직접 넘긴다.
+ * 시계를 멈춘 동안에는 performScrollTo를 쓰지 않는다(스크롤 애니메이션이 끝나지 않아 멈춘다). 스크롤이 필요하면 잠깐 시계를 흘린다.
  */
 @RunWith(AndroidJUnit4::class)
 class Week13FrontendFinishFlowTest {
@@ -102,12 +123,21 @@ class Week13FrontendFinishFlowTest {
     /** 첫 줄(운동능력) 눈 1 · 3, 나머지 3 · 4. 같은 시드라 매번 같은 인생이 된다. */
     private val code = ChallengeCode.encode(ChallengeStart(Gender.FEMALE, "1,3,3,4,3,4,3,4,3,4,3,4", seed = 20261116L))
 
+    /** 돌상 그림(아직 아무것도 잡지 않은 일곱 물건). 판사봉(B)을 고른 결과만 판사봉을 잡은 그림이다. */
+    private val tableId = "img_infant_doljabi_table_001"
+    private val tablePath = "followup_20261203/img_infant_doljabi_table_001.png"
+    private val graspId = "img_doljabi_grasp_001"
+    private val graspPath = "cutscenes/week11/img_doljabi_grasp_001.png"
+
     private fun advance(millis: Long) {
         compose.mainClock.advanceTimeBy(millis)
         compose.mainClock.advanceTimeByFrame()
     }
 
     private fun count(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    private fun exists(tag: String, unmerged: Boolean = false) =
+        compose.onAllNodes(hasTestTag(tag), useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty()
 
     private fun mark(text: String) = android.util.Log.d("FinishFlow", text)
 
@@ -124,11 +154,16 @@ class Week13FrontendFinishFlowTest {
         mark("await $tag done")
     }
 
-    private fun small(fontScale: Float, width: Int, height: Int, content: @Composable () -> Unit) {
+    /** 돌잡이 물건 자리는 돌상 그림을 다 읽은 뒤에 생긴다(다른 스레드에서 읽으므로 넉넉히 기다린다). */
+    private fun awaitPickReady(id: String = "A") = awaitTag("doljabi_item_$id", timeoutMs = 15_000)
+
+    private fun small(fontScale: Float, width: Int, height: Int, motion: Boolean? = null, content: @Composable () -> Unit) {
         compose.setContent {
             val deviceDensity = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(deviceDensity, fontScale = fontScale)) {
-                LifeGameTheme { Box(Modifier.requiredSize(width.dp, height.dp).clipToBounds()) { content() } }
+                LifeGameTheme {
+                    PinnedMotion(motion) { Box(Modifier.requiredSize(width.dp, height.dp).clipToBounds()) { content() } }
+                }
             }
         }
     }
@@ -152,56 +187,110 @@ class Week13FrontendFinishFlowTest {
         return this
     }
 
-    // ---- 과제 4: 새 게임 → 돌잡이 컷신 → 첫 사건 ----
+    /** [tag]가 [frame](360×640dp 같은 화면 틀) 안에 있다(반올림 1px 허용). 창이 틀보다 넓어도 틀 밖으로 나가면 실패한다. */
+    private fun assertInsideFrame(tag: String, frame: Rect, label: String, unmerged: Boolean = false) {
+        val box = compose.onNodeWithTag(tag, useUnmergedTree = unmerged).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "$label 가 화면 밖으로 나간다: $box (화면 $frame)",
+            box.left >= frame.left - 1 && box.top >= frame.top - 1 && box.right <= frame.right + 1 && box.bottom <= frame.bottom + 1,
+        )
+    }
+
+    // ---- 프롤로그 조작 ----
+
+    /** 대화 상자가 TalkBack에 읽어 주는 지금 대사("말하는 사람: 대사"). 장면이 바뀌는 중이라 비어 있거나 프롤로그가 없으면 null. */
+    private fun dialogue(): String? = compose.onAllNodes(hasTestTag("prologue_dialogue")).fetchSemanticsNodes()
+        .singleOrNull()?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * 지금 대사가 다 보일 때까지 시계를 한 글자씩 넘긴다. 움직임을 허용하면 끝까지 친 대사에 ▼가 붙고, 움직임 줄이기 · TalkBack이면
+     * 대사가 처음부터 다 보이고 "다음 ▶"이 있다(기기 설정을 그대로 따르는 실제 앱 화면에서도 쓸 수 있게 둘 다 본다).
+     */
+    private fun awaitWholeLine(timeoutMs: Long = 20_000) {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (!exists("prologue_caret", unmerged = true) && !(exists("prologue_next") && dialogue() != null)) {
+            check(System.currentTimeMillis() < end) { "대사가 다 보이지 않았다(지금 대사: ${dialogue()})" }
+            advance(PROLOGUE_TYPE_MILLIS_PER_CHAR)
+        }
+    }
+
+    private fun tapPrologue() {
+        compose.onNodeWithTag("life_prologue").performClick()
+        compose.mainClock.advanceTimeByFrame()
+    }
+
+    /** 대사 [lines]줄을 하나씩 다 본 뒤 화면을 눌러 넘긴다. 본 대사를 차례대로 돌려준다. 마지막 대사 뒤 누르면 끝(완료)이다. */
+    private fun tapThroughThePrologue(lines: Int): List<String> = List(lines) {
+        awaitWholeLine()
+        val spoken = requireNotNull(dialogue())
+        tapPrologue()
+        spoken
+    }
+
+    // ---- 과제 4: 새 게임 → 프롤로그 → 돌잡이 고르기 → 첫 사건 결과 ----
 
     @Test
-    fun newGameFromTheHomeScreenPlaysTheCutsceneThenTheFirstEvent() {
+    fun newGameFromTheHomeScreenPlaysThePrologueThenTheDoljabiPick() {
         lateinit var vm: LifeGameViewModel
         compose.runOnUiThread { vm = LifeGameViewModel(app) }
         compose.setContent { LifeGameApp(gameViewModel = vm) }
         compose.onNodeWithText("새 인생 살기").performClick()
-        compose.onNodeWithTag("challenge_input").performScrollTo().performTextInput(code)
+        // 도전 코드는 입력 칸에 포커스를 주지 않고(키보드 없이) 넣는다. 늦게 뜬 키보드가 화면을 밀어 적용 단추 터치가 빗나갔다(CI).
+        compose.onNodeWithTag("challenge_input").performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(code)) }
+        compose.onNodeWithTag("challenge_input").assertTextContains(code)
         compose.onNodeWithTag("challenge_apply").performScrollTo().performClick()
-        compose.onNodeWithText("이 인생 시작하기").assertIsDisplayed()
-        // 시계를 멈춘 뒤 누른다(컷신이 저절로 끝나기 전에 확인하려고). 시작 버튼은 스크롤 밖 아래에 붙어 있다.
+        compose.onNodeWithText("이 인생 시작하기").assertExists("도전 코드가 적용되지 않았다").assertIsDisplayed()
+        // 시계를 멈춘 뒤 누른다(프롤로그가 저절로 넘어가기 전에 확인하려고). 시작 버튼은 스크롤 밖 아래에 붙어 있다.
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("이 인생 시작하기").performClick()
-        awaitTag("doljabi_cutscene")
+        awaitTag("life_prologue")
+        compose.mainClock.advanceTimeByFrame()
 
-        // 새 인생의 첫 화면이 돌잡이 컷신이고, 그 뒤에 기다리는 첫 사건이 돌잡이다.
+        // 새 인생의 첫 화면이 프롤로그이고, 그 뒤에 기다리는 첫 사건이 돌잡이다.
         val play = requireNotNull(vm.play)
         assertEquals(DOLJABI_EVENT_ID, play.decision?.eventId)
         assertEquals(1, play.yearInPeriod)
-        assertEquals(CutsceneStatus.PLAYING, play.presentation.cutscene)
+        assertEquals(CutsceneStatus.PLAYING, requireNotNull(vm.play).presentation.cutscene)
         assertEquals(CutsceneStatus.PLAYING, requireNotNull(V4ProgressStore(app).load()).presentation.cutscene)
-        compose.onNodeWithTag("doljabi_cutscene_image").assertExists()
-        assertEquals(
-            1,
-            compose.onAllNodesWithTag("doljabi_cutscene_image").fetchSemanticsNodes()
-                .count { hasContentDescription(DOLJABI_IMAGE_DESCRIPTION).matches(it) },
-        )
+        compose.onNodeWithTag("prologue_scene_pregnant").assertExists()
+        compose.onAllNodesWithTag("doljabi_pick").assertCountEquals(0)
         compose.onAllNodesWithTag("decision_body").assertCountEquals(0)
         val statsBefore = play.stats
 
-        // 완료: 2초 뒤 저절로 끝나고 첫 사건 본문 → 선택지.
-        Thread.sleep(300)
-        advance(CUTSCENE_FADE_MILLIS + CUTSCENE_HOLD_MILLIS + 32)
+        // 완료: 대사를 끝까지 눌러 넘기면 돌잡이 고르기. 화면 이동(0.7초 나타남)과 연타 보호가 끝난 뒤 누른다.
+        val script = prologueScenes(play.playerName).flatMap { scene -> scene.lines.map { it.spoken } }
+        advance(800)
+        assertEquals(script, tapThroughThePrologue(script.size))
+        awaitTag("doljabi_pick")
         assertEquals(CutsceneStatus.COMPLETED, requireNotNull(vm.play).presentation.cutscene)
         assertEquals(CutsceneStatus.COMPLETED, requireNotNull(V4ProgressStore(app).load()).presentation.cutscene)
-        compose.onAllNodesWithTag("doljabi_cutscene").assertCountEquals(0)
-        awaitTag("decision_body")
+        compose.onAllNodesWithTag("life_prologue").assertCountEquals(0)
         compose.onAllNodesWithTag("scene_preview").assertCountEquals(0)
-        compose.onNodeWithTag("decision_title").assertTextContains("돌잡이")
+        compose.onAllNodesWithTag("decision_body").assertCountEquals(0)
+        awaitPickReady()
+        assertEquals(1, compose.onAllNodes(hasContentDescription(DOLJABI_IMAGE_DESCRIPTION)).fetchSemanticsNodes().size)
+        listOf("A", "B", "C", "D", "E", "F", "G").forEach { compose.onNodeWithTag("doljabi_item_$it").assertExists() }
+        compose.onNodeWithTag("doljabi_confirm").assertIsNotEnabled()
+        assertEquals("프롤로그는 능력치를 바꾸지 않는다", statsBefore, requireNotNull(vm.play).stats)
+        save("finish_newgame_pick.png")
+
+        // 그림에서 고르고 확인하면 첫 사건(돌잡이)의 결과. 선택은 한 번 반영된다.
         advance(TAP_GUARD_MILLIS + 50)
-        tapDoljabiNode("decision_body")
-        advance(TAP_GUARD_MILLIS + 50)
-        awaitTag("decision_choice_A")
-        assertEquals("컷신은 능력치를 바꾸지 않는다", statsBefore, requireNotNull(vm.play).stats)
+        compose.onNodeWithTag("doljabi_item_A").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag("doljabi_item_A").assertIsSelected()
+        compose.onNodeWithTag("doljabi_confirm").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.advanceTimeByFrame()
+        awaitTag("outcome_text")
+        val saved = requireNotNull(V4ProgressStore(app).load())
+        assertEquals("A", saved.pendingOutcome?.choiceId)
+        assertEquals(1, saved.choices.size)
         save("finish_newgame_first_event.png")
     }
 
     @Test
-    fun doljabiPianoKeepsNeutralArtThroughTheChoiceAndRestoresIt() =
+    fun doljabiPianoKeepsTheTableArtThroughTheChoiceAndRestoresIt() =
         verifyDoljabiChoiceArtwork("A")
 
     @Test
@@ -209,18 +298,17 @@ class Week13FrontendFinishFlowTest {
         verifyDoljabiChoiceArtwork("B")
 
     @Test
-    fun doljabiBanknoteKeepsNeutralArtThroughTheChoiceAndRestoresIt() =
+    fun doljabiBanknoteKeepsTheTableArtThroughTheChoiceAndRestoresIt() =
         verifyDoljabiChoiceArtwork("C")
 
-    /** Actual new-life state, native taps and fresh ViewModels, including pre-image-snapshot saves. */
+    /**
+     * Actual new-life state, native taps and fresh ViewModels, including pre-image-snapshot saves and saves made before the
+     * seven-item table (img_infant_toys_001). Motion is pinned off so the pick's dots and the result stay still for the pixel checks.
+     */
     private fun verifyDoljabiChoiceArtwork(choiceId: String) {
-        val neutralId = "img_infant_toys_001"
-        val neutralPath = "followup_20261120/img_infant_toys_001.png"
-        val graspId = "img_doljabi_grasp_001"
-        val expectedId = if (choiceId == "B") graspId else neutralId
-        val expectedPath = if (choiceId == "B") {
-            "cutscenes/week11/img_doljabi_grasp_001.png"
-        } else neutralPath
+        val previousTableId = "img_infant_toys_001"
+        val expectedId = if (choiceId == "B") graspId else tableId
+        val expectedPath = if (choiceId == "B") graspPath else tablePath
         lateinit var first: LifeGameViewModel
         compose.runOnUiThread {
             first = LifeGameViewModel(app)
@@ -231,28 +319,31 @@ class Week13FrontendFinishFlowTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             LifeGameTheme {
-                key(generation) { PlayHost(gameViewModel = current, onGoHome = {}) }
+                PinnedMotion(motion = false) {
+                    key(generation) { PlayHost(gameViewModel = current, onGoHome = {}) }
+                }
             }
         }
         val store = V4ProgressStore(app)
         val before = requireNotNull(first.play).stats
-        awaitTag("doljabi_cutscene")
-        advance(CUTSCENE_FADE_MILLIS + TAP_GUARD_MILLIS + 32)
-        assertDoljabiPixels("doljabi_cutscene_image", neutralPath, fill = false)
-        save("doljabi_${choiceId}_cutscene.png")
-        tapDoljabiNode("doljabi_cutscene_image")
-        awaitTag("decision_body")
+        awaitTag("life_prologue")
         advance(TAP_GUARD_MILLIS + 50)
-        tapDoljabiNode("decision_body")
+        tapDoljabiNode("prologue_skip")
+        awaitTag("doljabi_pick")
+        awaitPickReady(choiceId)
         advance(TAP_GUARD_MILLIS + 50)
-        awaitTag("decision_choice_$choiceId")
+        // 고르기 전 그림은 아직 아무것도 잡지 않은 돌상이다(위쪽 안내 말풍선 · 물건 가운데 점은 빼고 비교).
+        assertDoljabiPixels("doljabi_pick_image", tablePath, fill = false, presentation = ScenePresentation.EMPTY, skip = pickOverlay())
+        save("doljabi_${choiceId}_pick.png")
         assertEquals(before, requireNotNull(first.play).stats)
         assertTrue(requireNotNull(store.load()).choices.isEmpty())
-        assertDoljabiRoute(first, neutralId, neutralPath)
+        assertDoljabiRoute(first, tableId, tablePath)
+        tapDoljabiNode("doljabi_item_$choiceId")
+        compose.onNodeWithTag("doljabi_item_$choiceId").assertIsSelected()
+        assertTrue("고르기만으로는 선택이 반영되지 않는다", requireNotNull(store.load()).choices.isEmpty())
         save("doljabi_${choiceId}_choice.png")
-        inspectDoljabiScene(neutralPath)
-        scrollDoljabiNode("decision_choice_$choiceId")
-        tapDoljabiNode("decision_choice_$choiceId")
+        scrollDoljabiNode("doljabi_confirm")
+        tapDoljabiNode("doljabi_confirm")
         awaitTag("outcome_text")
         advance(CHANGE_HOLD_MILLIS + TAP_GUARD_MILLIS + 50)
         assertDoljabiRoute(first, expectedId, expectedPath)
@@ -273,7 +364,8 @@ class Week13FrontendFinishFlowTest {
             }
             advance(TAP_GUARD_MILLIS + 50)
             awaitTag("outcome_text")
-            compose.onAllNodesWithTag("doljabi_cutscene").assertCountEquals(0)
+            compose.onAllNodesWithTag("life_prologue").assertCountEquals(0)
+            compose.onAllNodesWithTag("doljabi_pick").assertCountEquals(0)
             assertDoljabiRoute(restored, expectedId, expectedPath)
             assertEquals(chosen.state.stats, requireNotNull(restored.play).stats)
             assertEquals(requireNotNull(first.play).outcome, restored.play?.outcome)
@@ -283,7 +375,7 @@ class Week13FrontendFinishFlowTest {
 
         assertTrue(store.awaitDurable().get(10, TimeUnit.SECONDS))
         restoreAndInspect("doljabi_${choiceId}_resumed.png")
-        for (oldImageId in listOf(null, neutralId, graspId)) {
+        for (oldImageId in listOf(null, previousTableId, tableId, graspId)) {
             val legacy = chosen.copy(
                 pendingOutcome = requireNotNull(chosen.pendingOutcome).copy(eventImageId = oldImageId),
                 choices = chosen.choices.map { it.copy(eventImageId = oldImageId) },
@@ -291,6 +383,17 @@ class Week13FrontendFinishFlowTest {
             assertTrue(store.save(legacy))
             assertTrue(store.awaitDurable().get(10, TimeUnit.SECONDS))
             restoreAndInspect(null)
+        }
+    }
+
+    /** 돌잡이 고르기 그림 위에 겹쳐 그리는 것: 위쪽 안내 말풍선(그림 높이의 32%까지)과 고를 수 있는 물건 가운데마다 찍힌 점. */
+    private fun pickOverlay(): (x: Int, y: Int, width: Int, height: Int) -> Boolean {
+        val dotReach = with(compose.density) { 12.dp.toPx() }
+        return { x, y, width, height ->
+            y < height * 0.32f || DoljabiSpots.any { spot ->
+                (DoljabiTable.objectRect(spot, width.toFloat(), height.toFloat()).center - Offset(x.toFloat(), y.toFloat()))
+                    .getDistance() < dotReach
+            }
         }
     }
 
@@ -328,12 +431,22 @@ class Week13FrontendFinishFlowTest {
         assertEquals(expectedPath, loaded.candidate.path)
     }
 
-    /** Compare the visible raster against a literal approved asset, independent of the model's selected path. */
-    private fun assertDoljabiPixels(tag: String, expectedPath: String, fill: Boolean) {
+    /**
+     * Compare the visible raster against a literal approved asset, independent of the model's selected path.
+     * [presentation] is what the screen loads with (the pick's whole picture uses ScenePresentation.EMPTY). Sample points for
+     * which [skip] (x, y, width, height in px) is true are drawn over by the screen on purpose and are not compared.
+     */
+    private fun assertDoljabiPixels(
+        tag: String,
+        expectedPath: String,
+        fill: Boolean,
+        presentation: ScenePresentation? = null,
+        skip: (x: Int, y: Int, width: Int, height: Int) -> Boolean = { _, _, _, _ -> false },
+    ) {
         val node = compose.onNodeWithTag(tag)
         val size = node.fetchSemanticsNode().size
-        // The native loader may sample the 1448x1086 master to 724x543 for the small cutscene.
-        // Resize that decoded raster, as SceneImage does, while keeping the expected path literal.
+        // The native loader may sample the 1448x1086 master to 724x543 for a small picture.
+        // Resize that decoded raster, as the screen does, while keeping the expected path literal.
         val loaded = requireNotNull(PixelAssetLoader.load(
             base,
             listOf(ImageCandidate(
@@ -343,6 +456,7 @@ class Week13FrontendFinishFlowTest {
             )),
             size.width,
             size.height,
+            presentation,
         ))
         assertEquals(expectedPath, loaded.candidate.path)
         val source = loaded.bitmap
@@ -371,6 +485,7 @@ class Week13FrontendFinishFlowTest {
                 for (row in 1 until 48) for (column in 1 until 24) {
                     val x = size.width * column / 24
                     val y = size.height * row / 48
+                    if (skip(x, y, size.width, size.height)) continue
                     val a = expected.getPixel(x, y)
                     val b = actual.getPixel(x, y)
                     if (abs(AndroidColor.red(a) - AndroidColor.red(b)) <= 12 &&
@@ -378,6 +493,7 @@ class Week13FrontendFinishFlowTest {
                         abs(AndroidColor.blue(a) - AndroidColor.blue(b)) <= 12) matching++
                     sampled++
                 }
+                assertTrue("$tag: no sample point left to compare", sampled > 0)
                 best = max(best, matching / sampled.toFloat())
                 if (best >= 0.95f) return
                 Thread.sleep(25)
@@ -399,62 +515,243 @@ class Week13FrontendFinishFlowTest {
         }
     }
 
+    /** 새로 놓인 네 물건(실 · 연필 · 마이크 · 청진기)도 그림에서 골라 확인하면 저마다의 결과 문장과 표식을 남긴다. 그림은 돌상 그대로다. */
     @Test
-    fun backDuringTheCutsceneSkipsItAndStaysOnTheFirstEvent() {
+    fun theFourNewDoljabiItemsEachShowTheirOwnResult() {
+        val event = ContentRepository(base).loadDecisionEvents().single { it.eventId == DOLJABI_EVENT_ID }
+        var current by mutableStateOf<LifeGameViewModel?>(null)
+        var generation by mutableStateOf(0)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            LifeGameTheme {
+                PinnedMotion(motion = true, touchExploration = false) {
+                    key(generation) { current?.let { PlayHost(gameViewModel = it, onGoHome = {}) } }
+                }
+            }
+        }
+        for (id in listOf("D", "E", "F", "G")) {
+            val outcome = event.choices.single { it.choiceId == id }.outcomes.single()
+            lateinit var vm: LifeGameViewModel
+            compose.runOnUiThread {
+                vm = LifeGameViewModel(app)
+                vm.startNewLife(NewLifeProfile("재겸", Gender.MALE, null, runSeed = 20261203L))
+                vm.setCutsceneStatus(CutsceneStatus.SKIPPED)
+                current = vm
+                generation++
+            }
+            awaitPickReady(id)
+            advance(TAP_GUARD_MILLIS + 50)
+            tapDoljabiNode("doljabi_item_$id")
+            compose.onNodeWithTag("doljabi_item_$id").assertIsSelected()
+            compose.onNodeWithTag("doljabi_confirm").performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeByFrame()
+            awaitTag("outcome_text")
+            compose.onNodeWithTag("outcome_text").assertTextEquals(outcome.resultText)
+            assertEquals(outcome.resultText, vm.play?.outcome?.text)
+            assertEquals(tableId, vm.play?.decision?.imageId)
+            val saved = requireNotNull(V4ProgressStore(app).load())
+            assertEquals(id, saved.pendingOutcome?.choiceId)
+            assertEquals(1, saved.choices.size)
+            assertTrue("$id: ${outcome.addFlags}", saved.state.flags.containsAll(outcome.addFlags))
+            save("doljabi_${id}_result.png")
+        }
+    }
+
+    /**
+     * 확인을 빠르게 두 번 눌러도 선택은 한 번만 반영된다. 결과가 같은 자리에 곧바로 들어서도, 이어진 터치가 막 나타난 결과의
+     * '계속하기'를 누르지 않는다(화면이 바뀐 직후의 연타 보호가 돌잡이 화면 단계도 본다). 보호가 지나면 '계속하기'는 정상으로 눌린다.
+     */
+    @Test
+    fun confirmingTwiceAppliesTheDoljabiChoiceOnceAndDoesNotPressContinue() {
+        lateinit var vm: LifeGameViewModel
+        compose.runOnUiThread {
+            vm = LifeGameViewModel(app)
+            vm.startNewLife(NewLifeProfile("재겸", Gender.FEMALE, null, runSeed = 20261203L))
+            vm.setCutsceneStatus(CutsceneStatus.SKIPPED)
+        }
+        val store = V4ProgressStore(app)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            LifeGameTheme { PinnedMotion(motion = true, touchExploration = false) { PlayHost(gameViewModel = vm, onGoHome = {}) } }
+        }
+        awaitPickReady("E")
+        advance(TAP_GUARD_MILLIS + 50)
+        tapDoljabiNode("doljabi_item_E")
+        val confirm = compose.onNodeWithTag("doljabi_confirm").assertIsDisplayed().assertIsEnabled()
+        val confirmCenter = confirm.fetchSemanticsNode().boundsInRoot.center
+        // 두 번째 터치는 첫 터치로 화면이 바뀌기 전에 같은 단추에 닿는다.
+        confirm.performTouchInput {
+            click(center)
+            click(center)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val outcome = requireNotNull(vm.play?.outcome)
+        assertEquals("선택 기록은 한 번", 1, requireNotNull(store.load()).choices.size)
+        assertEquals("E", store.load()?.pendingOutcome?.choiceId)
+        compose.onAllNodesWithTag("doljabi_pick").assertCountEquals(0)
+        compose.onNodeWithTag("outcome_text").assertExists()
+        // 결과가 막 들어선 순간: 같은 자리 · '계속하기'를 눌러도 넘어가지 않는다.
+        compose.onNodeWithTag("screen_change_tap_guard").assertExists()
+        compose.onRoot().performTouchInput { click(confirmCenter) }
+        compose.onNodeWithText("계속하기").performTouchInput { click(center) }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(outcome, vm.play?.outcome)
+        advance(TAP_GUARD_MILLIS + CHANGE_HOLD_MILLIS + 100)
+        compose.onAllNodesWithTag("screen_change_tap_guard").assertCountEquals(0)
+        assertEquals("결과는 그대로", outcome, vm.play?.outcome)
+        assertEquals(PlayPhase.DECISION, vm.play?.phase)
+        assertEquals(1, requireNotNull(store.load()).choices.size)
+        // 보호가 지나면 '계속하기'는 정상으로 눌린다.
+        compose.mainClock.autoAdvance = true
+        try {
+            compose.onNodeWithText("계속하기").performScrollTo().assertIsDisplayed()
+        } finally {
+            compose.mainClock.autoAdvance = false
+        }
+        compose.onNodeWithText("계속하기").performTouchInput { click(center) }
+        compose.mainClock.advanceTimeByFrame()
+        assertNull(vm.play?.outcome)
+        assertEquals(1, requireNotNull(store.load()).choices.size)
+    }
+
+    @Test
+    fun backDuringThePrologueSkipsItAndLandsOnTheDoljabiPick() {
         lateinit var vm: LifeGameViewModel
         compose.runOnUiThread {
             vm = LifeGameViewModel(app)
             vm.startNewLife(NewLifeProfile("재겸", Gender.MALE, null))
         }
         compose.mainClock.autoAdvance = false
-        compose.setContent { LifeGameTheme { PlayHost(gameViewModel = vm, onGoHome = { error("뒤로가기가 홈으로 나가면 안 된다") }) } }
-        awaitTag("doljabi_cutscene")
+        compose.setContent {
+            LifeGameTheme {
+                PinnedMotion(motion = true, touchExploration = false) {
+                    PlayHost(gameViewModel = vm, onGoHome = { error("뒤로가기가 홈으로 나가면 안 된다") })
+                }
+            }
+        }
+        awaitTag("life_prologue")
+        // 첫 장면이 열리는(눈을 뜨는) 중에 뒤로가기 → 곧바로 건너뜀.
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.mainClock.advanceTimeByFrame()
-        compose.onAllNodesWithTag("doljabi_cutscene").assertCountEquals(0)
+        compose.onAllNodesWithTag("life_prologue").assertCountEquals(0)
         assertEquals(CutsceneStatus.SKIPPED, requireNotNull(vm.play).presentation.cutscene)
+        assertEquals(CutsceneStatus.SKIPPED, requireNotNull(V4ProgressStore(app).load()).presentation.cutscene)
         assertEquals(DOLJABI_EVENT_ID, vm.play?.decision?.eventId)
-        awaitTag("decision_body")
+        awaitTag("doljabi_pick")
         compose.onAllNodesWithTag("scene_preview").assertCountEquals(0)
-        // 끝난 컷신은 다시 바뀌지 않는다(뒤로가기 뒤 자동 끝 시간이 지나도 SKIPPED).
-        advance(CUTSCENE_FADE_MILLIS + CUTSCENE_HOLD_MILLIS + 32)
+        compose.onAllNodesWithTag("decision_body").assertCountEquals(0)
+        assertNull("돌잡이 고르기는 건너뛰지 않는다", vm.play?.outcome)
+        // 끝난 프롤로그는 다시 바뀌지 않는다(뒤로가기 뒤 대사가 저절로 넘어갈 시간이 지나도 SKIPPED, 고르기 그대로).
+        advance(PROLOGUE_WAKE_MILLIS + PROLOGUE_LINE_HOLD_MILLIS * 4)
         assertEquals(CutsceneStatus.SKIPPED, requireNotNull(vm.play).presentation.cutscene)
+        compose.onNodeWithTag("doljabi_pick").assertExists()
+        compose.onAllNodesWithTag("life_prologue").assertCountEquals(0)
     }
 
     @Test
-    fun closingTheAppDuringTheCutscenePlaysItAgainAndOnceDoneNeverAgain() {
+    fun closingTheAppDuringThePrologueReplaysItFromTheStartAndOnceDoneNeverAgain() {
         lateinit var first: LifeGameViewModel
         compose.runOnUiThread {
             first = LifeGameViewModel(app)
             first.startNewLife(NewLifeProfile("재겸", Gender.FEMALE, null))
         }
+        val scenes = prologueScenes(requireNotNull(first.play).playerName)
         var current by mutableStateOf(first)
+        var generation by mutableStateOf(0)
         compose.mainClock.autoAdvance = false
-        compose.setContent { LifeGameTheme { PlayHost(gameViewModel = current, onGoHome = {}) } }
-        awaitTag("doljabi_cutscene")
+        // generation이 바뀌면 새 composition 그룹이 되어 rememberSaveable이 되살아나지 않는다(프로세스 종료와 같음).
+        compose.setContent {
+            LifeGameTheme {
+                PinnedMotion(motion = true, touchExploration = false) {
+                    key(generation) { PlayHost(gameViewModel = current, onGoHome = {}) }
+                }
+            }
+        }
+        awaitTag("life_prologue")
+        compose.mainClock.advanceTimeByFrame()
         assertEquals(CutsceneStatus.PLAYING, requireNotNull(V4ProgressStore(app).load()).presentation.cutscene)
+        // 첫 장면을 다 보고 둘째 장면까지 간다.
+        tapThroughThePrologue(scenes[0].lines.size)
+        awaitWholeLine()
+        compose.onNodeWithTag("prologue_scene_newborn").assertExists()
+        assertEquals(scenes[1].lines[0].spoken, dialogue())
 
-        // 재생 중 종료 → 이어하기: 컷신을 다시 보여 준다.
+        // 재생 중 종료 → 이어하기: 프롤로그를 첫 장면 첫 대사부터 다시 보여 준다.
         lateinit var second: LifeGameViewModel
         compose.runOnUiThread { second = LifeGameViewModel(app).apply { continueLife() } }
         assertEquals(CutsceneStatus.PLAYING, requireNotNull(second.play).presentation.cutscene)
-        current = second
+        compose.runOnUiThread {
+            current = second
+            generation++
+        }
         compose.mainClock.advanceTimeByFrame()
-        awaitTag("doljabi_cutscene")
-        advance(400) // 화면이 처음 그려진 직후의 연타 보호 시간(PlayHost)이 지나야 터치가 들어간다.
-        compose.onNodeWithTag("doljabi_cutscene_skip").performClick()
+        awaitTag("life_prologue")
+        compose.onNodeWithTag("prologue_scene_pregnant").assertExists()
+        compose.onAllNodesWithTag("prologue_scene_newborn").assertCountEquals(0)
+        awaitWholeLine()
+        assertEquals(scenes[0].lines[0].spoken, dialogue())
+        compose.onNodeWithTag("prologue_skip").performClick()
         compose.mainClock.advanceTimeByFrame()
         assertEquals(CutsceneStatus.SKIPPED, requireNotNull(V4ProgressStore(app).load()).presentation.cutscene)
+        awaitTag("doljabi_pick")
 
-        // 끝난 뒤 종료 → 이어하기: 컷신 없이 첫 사건 본문.
+        // 끝난 뒤 종료 → 이어하기: 프롤로그 없이 돌잡이 고르기.
         lateinit var third: LifeGameViewModel
         compose.runOnUiThread { third = LifeGameViewModel(app).apply { continueLife() } }
-        current = third
+        assertEquals(CutsceneStatus.SKIPPED, requireNotNull(third.play).presentation.cutscene)
+        compose.runOnUiThread {
+            current = third
+            generation++
+        }
         compose.mainClock.advanceTimeByFrame()
-        advance(400)
-        compose.onAllNodesWithTag("doljabi_cutscene").assertCountEquals(0)
-        awaitTag("decision_body")
+        advance(TAP_GUARD_MILLIS + 50)
+        compose.onAllNodesWithTag("life_prologue").assertCountEquals(0)
+        awaitTag("doljabi_pick")
         assertEquals(DOLJABI_EVENT_ID, third.play?.decision?.eventId)
+        assertNull(third.play?.outcome)
+    }
+
+    /**
+     * 실제 Activity 재생성(회전 · 다크 모드 · 글자 크기 변경): 고른 물건이 저장 묶음(Bundle)을 거쳐 되살아나고 그대로 확인된다.
+     * 그냥 ComponentActivity는 onCreate에서 화면을 만들지 않으므로, 다시 만들어진 Activity에 같은 화면을 다시 올린다
+     * (ViewModel은 설정 변경에서 살아남으므로 같은 것을 쓴다).
+     */
+    @Test
+    fun theChosenDoljabiItemSurvivesARealActivityRecreation() {
+        lateinit var vm: LifeGameViewModel
+        compose.runOnUiThread {
+            vm = LifeGameViewModel(app)
+            vm.startNewLife(NewLifeProfile("재겸", Gender.FEMALE, null, runSeed = 20261203L))
+            vm.setCutsceneStatus(CutsceneStatus.SKIPPED)
+        }
+        val label = requireNotNull(vm.play?.decision).choices.single { it.choiceId == "C" }.label
+        fun install() = compose.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                LifeGameTheme { PinnedMotion(motion = false) { PlayHost(gameViewModel = vm, onGoHome = {}) } }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        install()
+        awaitPickReady("C")
+        advance(TAP_GUARD_MILLIS + 50)
+        tapDoljabiNode("doljabi_item_C")
+        compose.onNodeWithTag("doljabi_item_C").assertIsSelected()
+
+        compose.activityRule.scenario.recreate()
+        install()
+        awaitPickReady("C")
+        compose.onNodeWithTag("doljabi_item_C").assertIsSelected()
+        compose.onNodeWithTag("doljabi_selected_label").assertTextContains(label)
+        compose.onAllNodesWithTag("doljabi_pick_prompt").assertCountEquals(0)
+        compose.onNodeWithTag("doljabi_confirm").assertIsEnabled()
+        assertNull("고르기만으로는 결정이 나지 않는다", vm.play?.outcome)
+        assertTrue(requireNotNull(V4ProgressStore(app).load()).choices.isEmpty())
+        compose.onNodeWithTag("doljabi_confirm").performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.advanceTimeByFrame()
+        awaitTag("outcome_text")
+        val saved = requireNotNull(V4ProgressStore(app).load())
+        assertEquals("C", saved.pendingOutcome?.choiceId)
+        assertEquals(1, saved.choices.size)
     }
 
     // ---- 과제 2: 자동 사건이 실제 화면에 ----
@@ -651,22 +948,72 @@ class Week13FrontendFinishFlowTest {
 
     // ---- 과제 5: 작은 화면 · 큰 글자 ----
 
+    /**
+     * 360×640dp · 글자 200% · 긴 이름(열 글자)에서 프롤로그의 모든 대사와 돌잡이 고르기가 화면 밖으로 나가지 않는다.
+     * 대화 상자 · 장 제목 · 건너뛰기는 틀 안에 있고, 고르기의 그림 · 안내 · 물건 자리는 스크롤 없이 보이며, 글씨가 커서 아래로 밀린
+     * 확인은 스크롤해 누를 수 있다.
+     */
     @Test
-    fun theCutsceneFitsASmallScreenWithLargeText() {
+    fun thePrologueAndThePickFitASmallScreenWithLargeText() {
         lateinit var vm: LifeGameViewModel
         compose.runOnUiThread {
             vm = LifeGameViewModel(app)
             vm.startNewLife(NewLifeProfile("가나다라마바사아자차", Gender.FEMALE, null))
         }
+        val scenes = prologueScenes(requireNotNull(vm.play).playerName)
         compose.mainClock.autoAdvance = false
-        small(fontScale = 2.0f, width = 360, height = 640) { PlayHost(gameViewModel = vm, onGoHome = {}) }
-        awaitTag("doljabi_cutscene")
-        Thread.sleep(300)
-        advance(CUTSCENE_FADE_MILLIS)
-        compose.onNodeWithTag("doljabi_cutscene_skip").assertIsDisplayed().assertInsideWidth("건너뛰기")
-        compose.onNodeWithTag("doljabi_cutscene_caption").assertIsDisplayed().assertInsideWidth("캡션")
-        compose.onNodeWithTag("doljabi_cutscene_image").assertIsDisplayed().assertInsideWidth("컷신 그림")
-        save("finish_cutscene_360x640_200.png")
+        small(fontScale = 2.0f, width = 360, height = 640, motion = true) { PlayHost(gameViewModel = vm, onGoHome = {}) }
+        awaitTag("life_prologue")
+        val frame = compose.onNodeWithTag("life_prologue").fetchSemanticsNode().boundsInRoot
+        scenes.forEach { scene ->
+            scene.lines.forEachIndexed { index, line ->
+                awaitWholeLine()
+                assertEquals(line.spoken, dialogue())
+                compose.onNodeWithTag("prologue_skip").assertIsDisplayed()
+                assertInsideFrame("prologue_skip", frame, "건너뛰기")
+                assertInsideFrame("prologue_chapter", frame, "${scene.key} 장 제목")
+                assertInsideFrame("prologue_dialogue", frame, "${scene.key} ${index + 1}번째 대화 상자")
+                assertInsideFrame("prologue_text", frame, "${scene.key} ${index + 1}번째 대사", unmerged = true)
+                if (line.speaker != null) assertInsideFrame("prologue_speaker", frame, "${scene.key} 이름표", unmerged = true)
+                // 장 제목은 오른쪽 위 건너뛰기와 겹치지 않는다(큰 글씨면 제목이 줄을 바꾼다).
+                val chapter = compose.onNodeWithTag("prologue_chapter").fetchSemanticsNode().boundsInRoot
+                val skip = compose.onNodeWithTag("prologue_skip").fetchSemanticsNode().boundsInRoot
+                assertTrue("장 제목이 건너뛰기 밑으로 들어간다: $chapter / $skip", chapter.right <= skip.left + 1)
+                if (index == scene.lines.lastIndex && scene.key in setOf("newborn", "dol_party")) {
+                    save("finish_prologue_${scene.key}_360x640_200.png")
+                }
+                tapPrologue()
+            }
+        }
+        awaitTag("doljabi_pick")
+        awaitPickReady()
+        val pick = compose.onNodeWithTag("doljabi_pick").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("doljabi_pick_image").assertInsideWidth("돌상 그림").assertStartsOnScreen("돌상 그림")
+        assertInsideFrame("doljabi_pick_image", pick, "돌상 그림")
+        compose.onNodeWithTag("doljabi_pick_prompt").assertIsDisplayed()
+        assertInsideFrame("doljabi_pick_prompt", pick, "그림에서 선택하세요")
+        listOf("A", "B", "C", "D", "E", "F", "G").forEach {
+            compose.onNodeWithTag("doljabi_item_$it").assertIsDisplayed()
+            assertInsideFrame("doljabi_item_$it", pick, "물건 $it")
+        }
+        compose.onNodeWithTag("doljabi_host_line").assertInsideWidth("사회자 대사")
+        save("finish_pick_360x640_200.png")
+
+        advance(TAP_GUARD_MILLIS + 50)
+        compose.onNodeWithTag("doljabi_item_G").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag("doljabi_item_G").assertIsSelected()
+        compose.onNodeWithTag("doljabi_selected_label").assertInsideWidth("고른 물건")
+        // 글씨가 커서 아래로 밀린 확인은 스크롤해 닿는다(스크롤하는 동안만 시계를 흘린다).
+        compose.mainClock.autoAdvance = true
+        try {
+            compose.onNodeWithTag("doljabi_confirm").performScrollTo().assertIsDisplayed()
+        } finally {
+            compose.mainClock.autoAdvance = false
+        }
+        compose.onNodeWithTag("doljabi_confirm").assertIsEnabled().assertInsideWidth("확인")
+        assertInsideFrame("doljabi_confirm", pick, "확인")
+        save("finish_pick_selected_360x640_200.png")
     }
 
     private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.onAllNodesWithText(text: String) =

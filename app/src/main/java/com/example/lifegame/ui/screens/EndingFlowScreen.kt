@@ -554,7 +554,7 @@ private fun LifeExtensionSections(record: LifeRecordUi) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "${card.fieldLabel} · ${card.periodName} ${card.yearInPeriod}번째 해 · ${card.title}",
+                        text = "${card.fieldLabel} · ${card.periodName} · ${card.title}",
                         color = LifeGameInkTertiary,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
@@ -601,7 +601,7 @@ private fun LifeExtensionSections(record: LifeRecordUi) {
         Column(Modifier.fillMaxWidth().testTag("certificate_partner"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CertificateSectionTitle("인연")
             val headline = listOfNotNull(
-                story.partner?.let { "${it.label}(${it.originPeriodName} ${it.originYear}번째 해)" },
+                story.partner?.let { "${it.label}(${it.originPeriodName})" },
                 story.status.ifBlank { null },
             ).joinToString(" · ")
             if (headline.isNotBlank()) {
@@ -615,7 +615,7 @@ private fun LifeExtensionSections(record: LifeRecordUi) {
             }
             story.moments.takeLast(4).forEach { moment ->
                 Text(
-                    text = "${moment.periodName} ${moment.year}번째 해 「${moment.title}」 · ${moment.choiceLabel}",
+                    text = "${moment.periodName} 「${moment.title}」 · ${moment.choiceLabel}",
                     color = LifeGameInkSecondary,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
@@ -624,7 +624,7 @@ private fun LifeExtensionSections(record: LifeRecordUi) {
             }
             story.wedding?.let { wedding ->
                 Text(
-                    text = "결혼식 · ${wedding.periodName} ${wedding.year}번째 해 「${wedding.title}」 · ${wedding.choiceLabel}",
+                    text = "결혼식 · ${wedding.periodName} 「${wedding.title}」 · ${wedding.choiceLabel}",
                     color = LifeGameInk,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,

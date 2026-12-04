@@ -1,14 +1,22 @@
 package com.example.lifegame.data
 
 import com.example.lifegame.domain.generation.GenerationClient
+import android.content.Context
+import java.io.File
+import com.example.lifegame.BuildConfig
 
 /**
  * The app's online-generation boundary. No provider credential is accepted or read here.
  *
- * An authenticated backend, upload/deletion policy, and operating limits must be supplied before
- * an online client can be enabled. Until then, the existing local/Fake path remains available.
- * The development provider client lives in src/debug and cannot be packaged in release builds.
+ * Paired OpenAI bridge only. No automatic fallback to a different external provider.
  */
 object FaceSheetClients {
-    fun onlineClient(): GenerationClient? = null
+    fun onlineClient(context: Context): GenerationClient? {
+        val file = File(context.filesDir, "photo_bridge.json")
+        val config = runCatching {
+            require(file.length() in 1..4096)
+            PhotoBridgeConfig.parse(file.readText(), BuildConfig.DEBUG)
+        }.getOrNull() ?: return null
+        return OpenAiBridgeClient(context, config)
+    }
 }

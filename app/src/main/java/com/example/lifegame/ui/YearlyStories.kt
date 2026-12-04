@@ -3,6 +3,7 @@ package com.example.lifegame.ui
 import com.example.lifegame.domain.model.LifeMoment
 import com.example.lifegame.domain.model.LifePeriod
 import com.example.lifegame.domain.model.PeriodDefinition
+import com.example.lifegame.ui.avatar.koreanName
 import org.json.JSONObject
 
 /**
@@ -62,10 +63,10 @@ fun buildLogLines(
         else -> LogKind.RECORD
     }
     val names = periods.associate { it.period to it.displayName }
-    fun label(period: LifePeriod, year: Int) = "${names[period] ?: period.name} · ${year}번째 해"
+    fun label(period: LifePeriod, year: Int) = names[period] ?: period.koreanName()
     if (stories.isEmpty) {
         return moments.mapIndexed { index, moment ->
-            LogLineUi(key = "$index", label = label(moment.period, moment.yearInPeriod), text = moment.text, kind = kindOf(moment.text))
+            LogLineUi(key = "$index", label = label(moment.period, moment.yearInPeriod), text = moment.text.replace(Regex("""^(영아기|노년기) \d+번째 해, """), ""), kind = kindOf(moment.text))
         }
     }
     val lines = mutableListOf<LogLineUi>()
@@ -85,7 +86,7 @@ fun buildLogLines(
             lastYear = year
         }
         if (story != null && FILLER_RECORD.matches(moment.text)) return@forEachIndexed
-        lines += LogLineUi(key = "$index", label = label(moment.period, moment.yearInPeriod), text = moment.text, kind = kindOf(moment.text))
+        lines += LogLineUi(key = "$index", label = label(moment.period, moment.yearInPeriod), text = moment.text.replace(Regex("""^(영아기|노년기) \d+번째 해, """), ""), kind = kindOf(moment.text))
     }
     return lines
 }

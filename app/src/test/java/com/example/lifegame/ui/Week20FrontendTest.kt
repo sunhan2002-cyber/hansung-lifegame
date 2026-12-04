@@ -27,12 +27,13 @@ class Week20FrontendTest {
     // ---- 반복 문구: 기록의 해 표시는 해가 바뀔 때 한 번만 ----
 
     @Test
-    fun `year headers appear once per year and drop the current period name`() {
-        assertEquals("2번째 해", yearHeader("영아기 · 2번째 해", null, "영아기"))
+    fun `headers show only life period and suppress legacy numeric progress`() {
+        assertEquals("영아기", yearHeader("영아기 · 2번째 해", null, "영아기"))
         assertNull("같은 해는 다시 쓰지 않는다", yearHeader("영아기 · 2번째 해", "영아기 · 2번째 해", "영아기"))
-        assertEquals("1번째 해", yearHeader("영아기 · 1번째 해", "영아기 · 2번째 해", "영아기"))
-        assertEquals("지난 시기는 시기 이름을 남긴다", "영아기 5번째 해", yearHeader("영아기 · 5번째 해", "유년기 · 1번째 해", "유년기"))
+        assertNull(yearHeader("영아기 · 1번째 해", "영아기 · 2번째 해", "영아기"))
+        assertEquals("지난 시기는 시기 이름을 남긴다", "영아기", yearHeader("영아기 · 5번째 해", "유년기 · 1번째 해", "유년기"))
         assertNull(yearHeader("", null, "영아기"))
+        assertEquals("영아기", yearHeader("3번째 해", null, "영아기"))
     }
 
     // ---- 연애 · 결혼식: 같은 상대 ----

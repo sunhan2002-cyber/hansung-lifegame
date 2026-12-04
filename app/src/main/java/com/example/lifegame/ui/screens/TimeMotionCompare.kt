@@ -116,8 +116,8 @@ private fun LifeClockStampSection(applied: MotionStyle, onApply: (MotionStyle) -
     var toStep by remember { mutableIntStateOf(7) }
     var onScene by remember { mutableStateOf(true) }
     EffectComparison(
-        title = "해가 바뀔 때",
-        hint = "시기선 위에 'N번째 해'가 찍혀요. 시기가 바뀌면 점이 먼저 다음 칸으로 옮겨 가요.",
+        title = "이야기가 이어질 때",
+        hint = "현재 성장 시기를 표시해요. 게임 화면에는 숫자 진행 표기를 넣지 않아요.",
         entries = AgeStampStyle.entries,
         applied = applied.ageStamp,
         label = { it.label },
@@ -133,7 +133,7 @@ private fun LifeClockStampSection(applied: MotionStyle, onApply: (MotionStyle) -
                 onSelect = { onScene = it; replay() },
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                ReplayChip("age_stamp_year", label = "▶ 한 해 지나기", onReplay = {
+                ReplayChip("age_stamp_year", label = "▶ 다음 이야기", onReplay = {
                     val next = (toStep + 1) % LIFE_CLOCK_DEMO_STEPS
                     fromStep = toStep.takeIf { next != 0 }
                     toStep = next
@@ -180,7 +180,7 @@ private fun LifeClockStampDemo(fromStep: Int?, toStep: Int, onScene: Boolean) {
                     Text("· 받아쓰기에서 처음으로 백 점을 받았다.", color = LifeGameInk, fontSize = 14.sp, lineHeight = 21.sp)
                 }
             }
-            PeriodTrack(marks = lifeClockDemoTrack(mark.periodIndex), yearLabel = "${mark.year}번째 해")
+            PeriodTrack(marks = lifeClockDemoTrack(mark.periodIndex), yearLabel = mark.periodName)
         }
     }
 }
@@ -302,7 +302,7 @@ private fun PeriodTurnDemoAuto(mark: LifeMark) {
             Text("· 오랜만에 옛 친구에게 편지를 썼다.", color = LifeGameInk, fontSize = 14.sp, lineHeight = 21.sp)
             Text("· 동네 도서관에서 지난 신문을 천천히 읽었다.", color = LifeGameInk, fontSize = 14.sp, lineHeight = 21.sp)
         }
-        PeriodTrack(marks = lifeClockDemoTrack(mark.periodIndex), yearLabel = "${mark.year}번째 해")
+        PeriodTrack(marks = lifeClockDemoTrack(mark.periodIndex), yearLabel = mark.periodName)
         Text(
             "▶   1×  2×  4×   ·   다음 결정까지 ›",
             color = LifeGameInkSecondary,

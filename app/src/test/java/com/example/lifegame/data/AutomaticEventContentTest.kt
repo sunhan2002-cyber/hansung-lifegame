@@ -40,7 +40,7 @@ class AutomaticEventContentTest {
     private fun candidateIds(s: PeriodRunState, years: Int = 5) = catalog.candidatesFor(s, years).map { it.eventId }
 
     @Test fun realFileParsesIntoEngineModelWithFiveOrMorePerPeriod() {
-        assertEquals(49, catalog.events.size)
+        assertEquals(53, catalog.events.size)
         assertEquals(ids.size, ids.toSet().size)
         val decisionIds = JSONArray(File("src/main/assets/events.sample.json").readText()).let { array ->
             List(array.length()) { array.getJSONObject(it).getString("eventId") }.toSet()

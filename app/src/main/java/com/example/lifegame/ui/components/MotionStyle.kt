@@ -111,8 +111,8 @@ enum class BigResultStyle(val label: String, val detail: String) {
  */
 enum class AgeStampStyle(val label: String, val detail: String) {
     NONE("없음", "해 표시 없이 시기선 점이 바로 옮겨 가요"),
-    SEAL("해 도장", "시기선 점 위에 붉은 ‘N번째 해’ 도장이 쾅 찍혔다가 사라져요"),
-    BIG_STAMP("큰 글자 도장", "‘3번째 해’가 한 글자씩 크게 찍힌 뒤 시기선 점 속으로 쏙 들어가요"),
+    SEAL("시기 도장", "시기선 점 위에 현재 시기를 표시하는 도장이 찍혔다가 사라져요"),
+    BIG_STAMP("큰 글자 도장", "성장 시기 이름이 한 글자씩 찍힌 뒤 시기선 점 속으로 들어가요"),
     ROLL("숫자 넘김", "시기선 위 작은 표에서 해 숫자가 위로 넘어가며 바뀌어요"),
 }
 

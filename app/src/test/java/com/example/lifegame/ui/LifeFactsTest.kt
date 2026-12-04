@@ -162,7 +162,7 @@ class LifeFactsTest {
         )
         val facts = buildLifeFacts(state.flags, state.stats, catalog)
         val ending = buildEndingSummary("재겸", state, periods, facts, endingTitle = "무난한 어른", endingSummary = "요약", choices = emptyList())
-        assertEquals("청소년기 3번째 해에 생을 마쳤다", ending.headline)
+        assertEquals("청소년기에 생을 마쳤다", ending.headline)
         assertEquals("건강이 바닥남", ending.death?.cause)
         assertTrue(ending.death!!.early)
         assertNull("어린 사망에는 성취형 결말 설명을 붙이지 않는다", ending.endingSummary)

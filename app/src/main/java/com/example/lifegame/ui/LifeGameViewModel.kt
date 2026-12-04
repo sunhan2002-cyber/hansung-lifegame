@@ -247,8 +247,10 @@ class LifeGameViewModel @JvmOverloads constructor(
     private var faceJob: Job? = null
     private var faceRequestId: String? = null
 
-    /** Online generation remains disabled until an authenticated backend is configured. */
-    private val realFaceClient: GenerationClient? by lazy { FaceSheetClients.onlineClient() }
+    /** Only the paired OpenAI bridge receives a photo after profile consent. */
+    private val realFaceClient: GenerationClient? by lazy {
+        FaceSheetClients.onlineClient(getApplication<Application>())
+    }
 
     /** 프로필 화면 문구(동의 · 안내)를 실제 전송 기준으로 바꿀지 */
     val usesRealFaceGeneration: Boolean get() = realFaceClient != null
@@ -341,7 +343,7 @@ class LifeGameViewModel @JvmOverloads constructor(
                 place = if (saved.state.selectedFocusId == null) {
                     "${period?.displayName ?: saved.state.period.name} · 초점 고르는 중"
                 } else {
-                    "${period?.displayName ?: saved.state.period.name} · ${saved.state.yearInPeriod}번째 해"
+                    "${period?.displayName ?: saved.state.period.name}"
                 },
                 focusLabel = focus?.label,
                 stats = saved.state.stats,
@@ -939,7 +941,7 @@ class LifeGameViewModel @JvmOverloads constructor(
                     is GenerationResult.Success -> GenerationUi(
                         photoRef,
                         GenerationStatus.READY,
-                        "사진으로 얼굴을 만들었습니다. 시기마다 이 얼굴로 나이 들어 갑니다.",
+                        "도트 얼굴 6장을 만들었습니다. 미리보기에서 외모와 시기별 모습을 확인해 주세요.",
                         value = result.value,
                     )
                     is GenerationResult.Failure -> GenerationUi(photoRef, GenerationStatus.FALLBACK, "${result.reason} 기본 모습으로도 시작할 수 있습니다.")
@@ -961,9 +963,9 @@ class LifeGameViewModel @JvmOverloads constructor(
             faceSheet = when (result) {
                 is GenerationResult.Success -> GenerationUi(
                     photoRef,
-                    GenerationStatus.READY,
+                    GenerationStatus.FALLBACK,
                     "온라인 얼굴 생성은 아직 연결되지 않았습니다. 사진은 전송하지 않고 고른 기본 외형으로 보여 줍니다.",
-                    value = result.value,
+                    value = null,
                 )
                 is GenerationResult.Failure -> GenerationUi(photoRef, GenerationStatus.FALLBACK, "얼굴을 만들지 못했습니다. 기본 모습으로 진행합니다.")
                 GenerationResult.TimedOut -> GenerationUi(photoRef, GenerationStatus.FALLBACK, "응답이 늦어 기본 모습으로 진행합니다.")
@@ -990,6 +992,11 @@ class LifeGameViewModel @JvmOverloads constructor(
         faceJob?.cancel()
         faceRequestId?.let { id -> realFaceClient?.cancel(id) }
         faceRequestId = null
+    }
+
+    override fun onCleared() {
+        cancelRunningFaceRequest()
+        super.onCleared()
     }
 
     private fun discardUnusedFaceSheet() {
@@ -1050,7 +1057,7 @@ class LifeGameViewModel @JvmOverloads constructor(
 
     private inline fun runStep(block: () -> TurnStep) {
         val step = runCatching(block).getOrElse {
-            playError = "다음 해를 불러오지 못했습니다."
+            playError = "다음 이야기를 불러오지 못했습니다."
             return
         }
         applyStep(step)
@@ -1268,8 +1275,8 @@ class LifeGameViewModel @JvmOverloads constructor(
         const val UI_PREFS_NAME = "lifegame_ui_prefs"
         const val TITLE_TARGET_KEY = "title_target"
         const val YEARLY_STORIES_FILE = "yearly_stories.sample.json"
-        /** 실제 이미지 생성은 30초~1분 넘게 걸릴 수 있다. 이보다 길면 끊고 기본 모습을 권한다. */
-        const val REAL_FACE_TIMEOUT_MS = 150_000L
+        /** 시기별 6장 생성에 상한을 두고 기본 모습으로 돌아갈 수 있게 한다. */
+        const val REAL_FACE_TIMEOUT_MS = 840_000L
         const val MAX_SKIP_YEARS = 200
         const val CONTENT_ERROR_MESSAGE = "게임 데이터를 불러오지 못했습니다. 저장된 인생은 보존되어 있습니다."
         const val LIFE_RESET_ERROR_MESSAGE = "인생을 정리하지 못했어요. 진행 중인 인생은 그대로 있어요."

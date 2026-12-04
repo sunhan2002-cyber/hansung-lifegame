@@ -127,7 +127,7 @@ class LifeRecordUiTest {
         )
         val recap = recapMomentsUi(choices, content)
         assertEquals(listOf("사건 e1", "사건 e2", "사건 e3"), recap.map { it.title })
-        assertEquals("청소년기 · 4번째 해", recap.last().place)
+        assertEquals("청소년기", recap.last().place)
         assertEquals("img_stat_intelligence_001", recap.last().images.first().imageId)
         // 사람이 그려진 기본 초상은 주마등 배경으로 쓰지 않는다(같은 인물을 따로 세운다).
         assertTrue(recap.all { moment -> moment.images.none { it.usage == "character" } })
