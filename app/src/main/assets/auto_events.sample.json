@@ -213,7 +213,7 @@
       "repeatable": false,
       "imageUse": "REUSE_CANDIDATE",
       "momentImageId": null,
-      "imageCandidate": "img_infant_toys_001"
+      "imageCandidate": "img_infant_doljabi_table_001"
     },
     {
       "eventId": "auto_infant_dol_photo_gavel",
@@ -243,7 +243,7 @@
       "repeatable": false,
       "imageUse": "REUSE_CANDIDATE",
       "momentImageId": null,
-      "imageCandidate": "img_infant_toys_001"
+      "imageCandidate": "img_infant_doljabi_table_001"
     },
     {
       "eventId": "auto_infant_dol_photo_cash",
@@ -273,7 +273,127 @@
       "repeatable": false,
       "imageUse": "REUSE_CANDIDATE",
       "momentImageId": null,
-      "imageCandidate": "img_infant_toys_001"
+      "imageCandidate": "img_infant_doljabi_table_001"
+    },
+    {
+      "eventId": "auto_infant_dol_photo_thread",
+      "periods": [
+        "INFANT"
+      ],
+      "topic": "돌잡이 회상",
+      "text": "돌잡이 사진이 액자에 걸렸다. 사진 속 나는 실타래를 끌어안고 있고, 할머니는 나보다 더 활짝 웃고 있다.",
+      "trigger": "PROGRESS_STAGE",
+      "triggerRule": {
+        "stage": "AFTER_EVENT",
+        "afterEventId": "infant_007"
+      },
+      "conditions": {
+        "stats": {},
+        "requiredFlags": [
+          "longevity_thread"
+        ],
+        "blockedFlags": []
+      },
+      "statEffect": "RECORD_ONLY",
+      "statDelta": {},
+      "statReason": "기록만 남김: 능력치가 바뀔 만한 일이 아님",
+      "addFlags": [],
+      "removeFlags": [],
+      "dedupeKey": "auto_infant_dol_photo",
+      "repeatable": false,
+      "imageUse": "REUSE_CANDIDATE",
+      "momentImageId": null,
+      "imageCandidate": "img_infant_doljabi_table_001"
+    },
+    {
+      "eventId": "auto_infant_dol_photo_pencil",
+      "periods": [
+        "INFANT"
+      ],
+      "topic": "돌잡이 회상",
+      "text": "돌잡이 사진이 액자에 걸렸다. 사진 속 나는 연필을 굴리고 있고, 아빠는 엄지를 치켜들고 있다.",
+      "trigger": "PROGRESS_STAGE",
+      "triggerRule": {
+        "stage": "AFTER_EVENT",
+        "afterEventId": "infant_007"
+      },
+      "conditions": {
+        "stats": {},
+        "requiredFlags": [
+          "study_pencil"
+        ],
+        "blockedFlags": []
+      },
+      "statEffect": "RECORD_ONLY",
+      "statDelta": {},
+      "statReason": "기록만 남김: 능력치가 바뀔 만한 일이 아님",
+      "addFlags": [],
+      "removeFlags": [],
+      "dedupeKey": "auto_infant_dol_photo",
+      "repeatable": false,
+      "imageUse": "REUSE_CANDIDATE",
+      "momentImageId": null,
+      "imageCandidate": "img_infant_doljabi_table_001"
+    },
+    {
+      "eventId": "auto_infant_dol_photo_mic",
+      "periods": [
+        "INFANT"
+      ],
+      "topic": "돌잡이 회상",
+      "text": "돌잡이 사진이 액자에 걸렸다. 사진 속 나는 마이크에 대고 입을 한껏 벌리고 있다.",
+      "trigger": "PROGRESS_STAGE",
+      "triggerRule": {
+        "stage": "AFTER_EVENT",
+        "afterEventId": "infant_007"
+      },
+      "conditions": {
+        "stats": {},
+        "requiredFlags": [
+          "stage_mic"
+        ],
+        "blockedFlags": []
+      },
+      "statEffect": "RECORD_ONLY",
+      "statDelta": {},
+      "statReason": "기록만 남김: 능력치가 바뀔 만한 일이 아님",
+      "addFlags": [],
+      "removeFlags": [],
+      "dedupeKey": "auto_infant_dol_photo",
+      "repeatable": false,
+      "imageUse": "REUSE_CANDIDATE",
+      "momentImageId": null,
+      "imageCandidate": "img_infant_doljabi_table_001"
+    },
+    {
+      "eventId": "auto_infant_dol_photo_stethoscope",
+      "periods": [
+        "INFANT"
+      ],
+      "topic": "돌잡이 회상",
+      "text": "돌잡이 사진이 액자에 걸렸다. 사진 속 나는 청진기를 할아버지 배에 대고 아주 진지한 얼굴을 하고 있다.",
+      "trigger": "PROGRESS_STAGE",
+      "triggerRule": {
+        "stage": "AFTER_EVENT",
+        "afterEventId": "infant_007"
+      },
+      "conditions": {
+        "stats": {},
+        "requiredFlags": [
+          "doctor_stethoscope"
+        ],
+        "blockedFlags": []
+      },
+      "statEffect": "RECORD_ONLY",
+      "statDelta": {},
+      "statReason": "기록만 남김: 능력치가 바뀔 만한 일이 아님",
+      "addFlags": [],
+      "removeFlags": [],
+      "dedupeKey": "auto_infant_dol_photo",
+      "repeatable": false,
+      "imageUse": "REUSE_CANDIDATE",
+      "momentImageId": null,
+      "imageCandidate": "img_infant_doljabi_table_001"
     },
     {
       "eventId": "auto_child_friend_fight",

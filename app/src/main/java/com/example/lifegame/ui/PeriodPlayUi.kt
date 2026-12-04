@@ -417,7 +417,7 @@ fun buildDecisionUi(
 /** 돌잡이는 실제 선택을 확인한 뒤에만 판사봉을 잡는 그림을 쓴다. 이전 저장의 공통 그림 ID도 선택으로 구분한다. */
 fun doljabiOutcomeImageId(eventId: String, choiceId: String, savedImageId: String?): String? =
     if (eventId == "infant_007") {
-        if (choiceId == "B") "img_doljabi_grasp_001" else "img_infant_toys_001"
+        if (choiceId == "B") "img_doljabi_grasp_001" else "img_infant_doljabi_table_001"
     } else {
         savedImageId
     }

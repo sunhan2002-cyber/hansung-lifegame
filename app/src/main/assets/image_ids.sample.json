@@ -692,6 +692,16 @@
     "height": 1086
   },
   {
+    "imageId": "img_infant_doljabi_table_001",
+    "usage": "event",
+    "stage": "유아기",
+    "description": "돌잡이 선택 전 피아노 장난감·판사봉·5만 원권·실·연필·마이크·청진기가 놓인 중립 장면",
+    "fileName": "img_infant_doljabi_table_001.png",
+    "fallbackText": "돌상에 피아노 장난감·판사봉·5만 원권·실·연필·마이크·청진기가 놓여 있다. 아직 아무 물건도 잡지 않았다.",
+    "width": 1280,
+    "height": 960
+  },
+  {
     "imageId": "img_doljabi_grasp_001",
     "usage": "event",
     "stage": "유아기",

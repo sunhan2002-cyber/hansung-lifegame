@@ -1,5 +1,6 @@
 package com.example.lifegame.ui
 
+import androidx.compose.ui.unit.IntSize
 import com.example.lifegame.data.V4ContentParser
 import com.example.lifegame.data.V4SavedRun
 import com.example.lifegame.data.Week10ProgressCodec
@@ -16,9 +17,20 @@ import com.example.lifegame.domain.model.TurnPhase
 import com.example.lifegame.domain.model.TurnStep
 import com.example.lifegame.ui.avatar.AvatarRecolor
 import com.example.lifegame.ui.screens.DOLJABI_EVENT_ID
-import com.example.lifegame.ui.screens.doljabiCaption
+import com.example.lifegame.ui.screens.DolPartyImage
+import com.example.lifegame.ui.screens.DolPartyImageDescription
+import com.example.lifegame.ui.screens.DoljabiStage
+import com.example.lifegame.ui.screens.PROLOGUE_SCENE_COUNT
+import com.example.lifegame.ui.screens.PROLOGUE_WAKE_MILLIS
+import com.example.lifegame.ui.screens.PrologueEntrance
+import com.example.lifegame.ui.screens.PrologueLine
 import com.example.lifegame.ui.screens.doljabiPreviewAlreadyShown
-import com.example.lifegame.ui.screens.shouldPlayDoljabiCutscene
+import com.example.lifegame.ui.screens.doljabiStageOf
+import com.example.lifegame.ui.screens.prologueCoverRect
+import com.example.lifegame.ui.screens.prologueLoadSize
+import com.example.lifegame.ui.screens.prologueScenes
+import com.example.lifegame.ui.screens.prologueTypedEnd
+import com.example.lifegame.ui.screens.spoken
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -273,19 +285,223 @@ class Week13JaegyeomUiTest {
         assertNull(old.pendingOutcome?.beforeFlags)
     }
 
-    // ---- 과제 5: 돌잡이 컷신 재생 조건 ----
+    // ---- 새 인생 프롤로그 · 돌잡이 고르기(2026-12-03, 과제 5 컷신을 바꿈) ----
 
     @Test
-    fun `doljabi cutscene plays only before the first decision until it is finished`() {
-        assertTrue(shouldPlayDoljabiCutscene(DOLJABI_EVENT_ID, hasOutcome = false, status = CutsceneStatus.NOT_STARTED))
-        assertTrue("재생 중 앱이 꺼졌으면 처음부터 다시", shouldPlayDoljabiCutscene(DOLJABI_EVENT_ID, false, CutsceneStatus.PLAYING))
-        assertFalse(shouldPlayDoljabiCutscene(DOLJABI_EVENT_ID, false, CutsceneStatus.COMPLETED))
-        assertFalse(shouldPlayDoljabiCutscene(DOLJABI_EVENT_ID, false, CutsceneStatus.SKIPPED))
-        assertFalse("결과를 보는 중이면 재생하지 않는다", shouldPlayDoljabiCutscene(DOLJABI_EVENT_ID, true, CutsceneStatus.NOT_STARTED))
-        assertFalse("다른 사건 앞에서는 재생하지 않는다", shouldPlayDoljabiCutscene("child_008", false, CutsceneStatus.NOT_STARTED))
+    fun `the first doljabi shows the prologue until it is finished, then the pick, then the result`() {
+        assertEquals(DoljabiStage.PROLOGUE, doljabiStageOf(DOLJABI_EVENT_ID, hasOutcome = false, status = CutsceneStatus.NOT_STARTED))
+        assertEquals("재생 중 앱이 꺼졌으면 처음부터 다시", DoljabiStage.PROLOGUE, doljabiStageOf(DOLJABI_EVENT_ID, false, CutsceneStatus.PLAYING))
+        assertEquals("끝까지 봤으면 돌잡이 고르기", DoljabiStage.PICK, doljabiStageOf(DOLJABI_EVENT_ID, false, CutsceneStatus.COMPLETED))
+        assertEquals("건너뛰었으면 바로 돌잡이 고르기", DoljabiStage.PICK, doljabiStageOf(DOLJABI_EVENT_ID, false, CutsceneStatus.SKIPPED))
+        CutsceneStatus.entries.forEach { status ->
+            assertEquals("결과는 결정 화면이 보여 준다 ($status)", DoljabiStage.NONE, doljabiStageOf(DOLJABI_EVENT_ID, true, status))
+            assertEquals("다른 사건은 결정 화면 ($status)", DoljabiStage.NONE, doljabiStageOf("child_008", false, status))
+            assertEquals("기다리는 결정이 없으면 ($status)", DoljabiStage.NONE, doljabiStageOf(null, false, status))
+        }
+    }
+
+    @Test
+    fun `the doljabi result does not preview the same picture again after the prologue`() {
         assertTrue(doljabiPreviewAlreadyShown(DOLJABI_EVENT_ID, CutsceneStatus.SKIPPED))
+        assertTrue(doljabiPreviewAlreadyShown(DOLJABI_EVENT_ID, CutsceneStatus.COMPLETED))
+        assertFalse(doljabiPreviewAlreadyShown(DOLJABI_EVENT_ID, CutsceneStatus.PLAYING))
+        assertFalse(doljabiPreviewAlreadyShown(DOLJABI_EVENT_ID, CutsceneStatus.NOT_STARTED))
         assertFalse(doljabiPreviewAlreadyShown("child_008", CutsceneStatus.SKIPPED))
-        assertEquals("오늘은 재겸의 첫 생일이다.", doljabiCaption("재겸"))
-        assertEquals("오늘은 첫 생일이다.", doljabiCaption(""))
+        assertFalse(doljabiPreviewAlreadyShown(null, CutsceneStatus.COMPLETED))
+    }
+
+    @Test
+    fun `prologue scenes run in order with their titles, pans and entrances`() {
+        val scenes = prologueScenes("재겸")
+        assertEquals(PROLOGUE_SCENE_COUNT, scenes.size)
+        assertEquals(listOf("pregnant", "newborn", "first_steps", "first_word", "dol_party"), scenes.map { it.key })
+        assertEquals(listOf("열 달의 기다림", "세상에 나온 날", "첫 걸음마", "첫 마디", "돌잔치"), scenes.map { it.title })
+        // 첫 장면은 처음 눈을 뜨고, 태어난 날은 흰 빛에서 밝아지며, 나머지는 눈 깜빡임으로 바뀐다.
+        assertEquals(
+            listOf(PrologueEntrance.WAKE, PrologueEntrance.LIGHT, PrologueEntrance.BLINK, PrologueEntrance.BLINK, PrologueEntrance.BLINK),
+            scenes.map { it.entrance },
+        )
+        assertEquals("감은 채 250 + 반쯤 뜸 380 + 다시 감길 듯 160 + 활짝 460", 1_250L, PROLOGUE_WAKE_MILLIS)
+        assertEquals(
+            listOf(0.48f to 0.52f, 0.5f to 0.5f, 0.28f to 0.64f, 0.16f to 0.8f, 0.1f to 0.9f),
+            scenes.map { it.panFrom to it.panTo },
+        )
+    }
+
+    @Test
+    fun `a named player hears every line with their name`() {
+        val jaegyeom = listOf(
+            listOf(
+                PrologueLine("아빠", "아가, 들리니? 아빠야."),
+                PrologueLine("엄마", "방금 찼어! 대답하나 봐."),
+                PrologueLine(null, "열 달 동안, 엄마 아빠는 매일 배 속의 나에게 말을 걸었다."),
+            ),
+            listOf(
+                PrologueLine(null, "그리고 그날, 눈부신 빛 속에서 나는 세상에 나왔다."),
+                PrologueLine("엄마", "재겸아, 만나서 반가워."),
+                PrologueLine("아빠", "드디어 만났네, 우리 재겸."),
+                PrologueLine(null, "엄마 아빠가 처음으로 내 이름을 불러 주었다."),
+            ),
+            listOf(
+                PrologueLine("엄마", "재겸아, 이리 와! 엄마한테 와 봐!"),
+                PrologueLine("아빠", "찍고 있어! 한 걸음만 더!"),
+                PrologueLine(null, "한 걸음, 두 걸음. 엄마 품을 향해 첫 걸음마를 뗐다."),
+            ),
+            listOf(
+                PrologueLine("아빠", "자, 따라 해 봐. 아-빠!"),
+                PrologueLine("엄마", "아니지, 엄마 먼저! 엄-마!"),
+                PrologueLine("나", "……엄…마!", flash = true),
+                PrologueLine(null, "처음으로 엄마를 불렀다. 엄마 아빠가 동시에 소리를 질렀다."),
+            ),
+            listOf(
+                PrologueLine(null, "그리고 첫 생일, 돌잔치 날."),
+                PrologueLine("사회자", "오늘의 주인공 재겸 아기, 박수로 맞아 주세요!"),
+            ),
+        )
+        assertEquals(jaegyeom, prologueScenes("재겸").map { it.lines })
+        // 받침이 없으면 "야"로 부른다. 말하는 사람 · 번쩍임은 그대로이고 이름이 들어간 대사만 바뀐다.
+        val minji = prologueScenes("민지")
+        assertEquals(
+            listOf(
+                listOf("아가, 들리니? 아빠야.", "방금 찼어! 대답하나 봐.", "열 달 동안, 엄마 아빠는 매일 배 속의 나에게 말을 걸었다."),
+                listOf(
+                    "그리고 그날, 눈부신 빛 속에서 나는 세상에 나왔다.",
+                    "민지야, 만나서 반가워.",
+                    "드디어 만났네, 우리 민지.",
+                    "엄마 아빠가 처음으로 내 이름을 불러 주었다.",
+                ),
+                listOf("민지야, 이리 와! 엄마한테 와 봐!", "찍고 있어! 한 걸음만 더!", "한 걸음, 두 걸음. 엄마 품을 향해 첫 걸음마를 뗐다."),
+                listOf("자, 따라 해 봐. 아-빠!", "아니지, 엄마 먼저! 엄-마!", "……엄…마!", "처음으로 엄마를 불렀다. 엄마 아빠가 동시에 소리를 질렀다."),
+                listOf("그리고 첫 생일, 돌잔치 날.", "오늘의 주인공 민지 아기, 박수로 맞아 주세요!"),
+            ),
+            minji.map { scene -> scene.lines.map { it.text } },
+        )
+        assertEquals(
+            jaegyeom.map { lines -> lines.map { it.speaker to it.flash } },
+            minji.map { scene -> scene.lines.map { it.speaker to it.flash } },
+        )
+        // 한글로 끝나지 않는 이름은 아/야를 붙이지 않고 그대로 부른다.
+        val alex = prologueScenes("Alex")
+        assertEquals("Alex, 만나서 반가워.", alex[1].lines[1].text)
+        assertEquals("드디어 만났네, 우리 Alex.", alex[1].lines[2].text)
+        assertEquals("Alex, 이리 와! 엄마한테 와 봐!", alex[2].lines[0].text)
+        assertEquals("오늘의 주인공 Alex 아기, 박수로 맞아 주세요!", alex[4].lines[1].text)
+        assertTrue(alex.flatMap { it.lines }.none { "Alex아" in it.text || "Alex야" in it.text })
+    }
+
+    @Test
+    fun `an unnamed player is called our baby`() {
+        val unnamed = prologueScenes(DEFAULT_PLAYER_NAME)
+        assertEquals(
+            listOf(
+                listOf(
+                    PrologueLine("아빠", "아가, 들리니? 아빠야."),
+                    PrologueLine("엄마", "방금 찼어! 대답하나 봐."),
+                    PrologueLine(null, "열 달 동안, 엄마 아빠는 매일 배 속의 나에게 말을 걸었다."),
+                ),
+                listOf(
+                    PrologueLine(null, "그리고 그날, 눈부신 빛 속에서 나는 세상에 나왔다."),
+                    PrologueLine("엄마", "우리 아기, 만나서 반가워."),
+                    PrologueLine("아빠", "드디어 만났구나."),
+                    PrologueLine(null, "엄마 아빠가 처음으로 나를 불러 주었다."),
+                ),
+                listOf(
+                    PrologueLine("엄마", "우리 아기, 이리 와! 엄마한테 와 봐!"),
+                    PrologueLine("아빠", "찍고 있어! 한 걸음만 더!"),
+                    PrologueLine(null, "한 걸음, 두 걸음. 엄마 품을 향해 첫 걸음마를 뗐다."),
+                ),
+                listOf(
+                    PrologueLine("아빠", "자, 따라 해 봐. 아-빠!"),
+                    PrologueLine("엄마", "아니지, 엄마 먼저! 엄-마!"),
+                    PrologueLine("나", "……엄…마!", flash = true),
+                    PrologueLine(null, "처음으로 엄마를 불렀다. 엄마 아빠가 동시에 소리를 질렀다."),
+                ),
+                listOf(
+                    PrologueLine(null, "그리고 첫 생일, 돌잔치 날."),
+                    PrologueLine("사회자", "오늘의 주인공, 박수로 맞아 주세요!"),
+                ),
+            ),
+            unnamed.map { it.lines },
+        )
+        assertTrue(unnamed.flatMap { it.lines }.none { DEFAULT_PLAYER_NAME in it.text })
+        assertEquals("빈 이름도 같다", unnamed, prologueScenes(""))
+        assertEquals(unnamed, prologueScenes("   "))
+    }
+
+    @Test
+    fun `only the first word flashes the screen`() {
+        listOf("재겸", "민지", "Alex", DEFAULT_PLAYER_NAME, "").forEach { name ->
+            val flashing = prologueScenes(name).flatMap { scene -> scene.lines.filter { it.flash }.map { scene.key to it } }
+            assertEquals(name, listOf("first_word" to PrologueLine("나", "……엄…마!", flash = true)), flashing)
+        }
+    }
+
+    @Test
+    fun `the dialogue reads the whole line and types whole characters`() {
+        // TalkBack은 치는 중에도 대사 전체를 "말하는 사람: 대사"로 읽는다. 내레이션은 대사만.
+        assertEquals("아빠: 아가, 들리니? 아빠야.", PrologueLine("아빠", "아가, 들리니? 아빠야.").spoken)
+        assertEquals("그리고 첫 생일, 돌잔치 날.", PrologueLine(null, "그리고 첫 생일, 돌잔치 날.").spoken)
+        assertEquals(0, prologueTypedEnd("……엄…마!", 0))
+        assertEquals(3, prologueTypedEnd("……엄…마!", 3))
+        assertEquals("……엄…마!".length, prologueTypedEnd("……엄…마!", 99))
+        // 이모지처럼 두 칸을 쓰는 글자(이름에 들어갈 수 있다)는 반으로 자르지 않는다.
+        val baby = "우리 👶"
+        assertEquals(3, prologueTypedEnd(baby, 3))
+        assertEquals(baby.length, prologueTypedEnd(baby, 4))
+    }
+
+    @Test
+    fun `a prologue picture covers the screen and pans only along the side that overflows`() {
+        // 4:3 그림을 9:16 화면(360 × 640)에: 높이에 맞춰 853.3 × 640. 넘치는 가로만 pan(0 왼쪽 끝 · 1 오른쪽 끝)을 따른다.
+        val left = prologueCoverRect(360f, 640f, 1448f, 1086f, pan = 0f)
+        assertEquals(0f, left.left, 0.01f)
+        assertEquals(0f, left.top, 0.01f)
+        assertEquals(853.33f, left.width, 0.01f)
+        assertEquals(640f, left.height, 0.01f)
+        assertEquals(360f, prologueCoverRect(360f, 640f, 1448f, 1086f, pan = 1f).right, 0.01f)
+        assertEquals(180f, prologueCoverRect(360f, 640f, 1448f, 1086f, pan = 0.5f).center.x, 0.01f)
+        // 세로 그림을 가로 화면(640 × 360)에: 폭에 맞추고 넘치는 세로만 움직인다. 가로는 가운데.
+        val tall = prologueCoverRect(640f, 360f, 941f, 1672f, pan = 0.25f)
+        assertEquals(640f, tall.width, 0.01f)
+        assertEquals(0f, tall.left, 0.01f)
+        assertEquals(-(tall.height - 360f) * 0.25f, tall.top, 0.01f)
+        // 그림은 화면을 덮는 크기에 끝 확대(1.06배)까지 더한 크기로 읽는다(2048px 상한은 읽는 쪽).
+        assertEquals(IntSize(905, 679), prologueLoadSize(360, 640, 4f / 3f))
+    }
+
+    @Test
+    fun `prologue pictures are whole scene images with the ratio they are drawn with`() {
+        val scenes = prologueScenes("재겸")
+        assertEquals(
+            listOf(
+                "prologue/img_prologue_pregnant_001.png",
+                "img_love_first_child_01_001.png",
+                "followup_20261031/img_infant_first_steps_001.png",
+                "followup_20261031/img_infant_first_word_001.png",
+                "followup_20261203/img_infant_doljabi_table_001.png",
+            ),
+            scenes.map { it.image.path },
+        )
+        // 돌잔치 그림은 한곳(DolPartyImage)만 바꾸면 새 돌상 그림으로 바뀐다. 낭독 문구도 함께 둔다.
+        assertEquals(DolPartyImage, scenes.last().image)
+        assertEquals(DolPartyImageDescription, scenes.last().imageDescription)
+        scenes.forEach { scene ->
+            assertEquals(scene.key, "scene", scene.image.usage)
+            assertTrue(scene.key, scene.imageDescription.isNotBlank())
+            assertTrue(scene.key, scene.image.path.endsWith("${scene.image.imageId}.png"))
+            // 읽을 크기를 비율로 정하므로 비율이 실제 그림과 같아야 한다.
+            val file = File("src/main/assets/images/${scene.image.path}")
+            assertTrue(scene.image.path, file.isFile)
+            val (width, height) = pngSize(file)
+            assertEquals(scene.image.path, scene.imageRatio, width.toFloat() / height, 0.002f)
+        }
+        assertEquals("세로 그림은 세상에 나온 날 하나뿐", listOf("newborn"), scenes.filter { it.imageRatio < 1f }.map { it.key })
+    }
+
+    private fun pngSize(file: File): Pair<Int, Int> {
+        val header = file.inputStream().use { it.readNBytes(24) }
+        fun int(at: Int) = ((header[at].toInt() and 0xff) shl 24) or ((header[at + 1].toInt() and 0xff) shl 16) or
+            ((header[at + 2].toInt() and 0xff) shl 8) or (header[at + 3].toInt() and 0xff)
+        return int(16) to int(20)
     }
 }

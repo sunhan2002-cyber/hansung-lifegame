@@ -130,7 +130,7 @@ class ImageRoutingTest {
             .first { it.eventId == "infant_007" }
         val ui = buildDecisionUi(PendingDecision(event.eventId, event.kind, event.title, event.text, emptyList(), event.povImageId),
             event, Stats(), emptyMap(), imageRouting = routing, period = LifePeriod.INFANT)
-        val expected = "followup_20261120/img_infant_toys_001.png"
+        val expected = "followup_20261203/img_infant_doljabi_table_001.png"
         assertEquals(expected, ui.images.first().path)
         assertTrue(File(assetDir(), "images/$expected").isFile)
         val restored = restoredDecisionUi(event,
@@ -145,12 +145,12 @@ class ImageRoutingTest {
             .first { it.eventId == "infant_007" }
         val content = PlayContent(emptyList(), emptyList(), mapOf(event.eventId to event), emptyMap(), imageRouting = routing)
         val priorImageIds = listOf(null, "img_infant_toys_001", "img_doljabi_grasp_001")
-        for (choiceId in listOf("A", "B", "C")) {
-            val expectedId = if (choiceId == "B") "img_doljabi_grasp_001" else "img_infant_toys_001"
+        for (choiceId in listOf("A", "B", "C", "D", "E", "F", "G")) {
+            val expectedId = if (choiceId == "B") "img_doljabi_grasp_001" else "img_infant_doljabi_table_001"
             val expectedPath = if (choiceId == "B") {
                 "cutscenes/week11/img_doljabi_grasp_001.png"
             } else {
-                "followup_20261120/img_infant_toys_001.png"
+                "followup_20261203/img_infant_doljabi_table_001.png"
             }
             for (priorImageId in priorImageIds) {
                 val imageId = doljabiOutcomeImageId(event.eventId, choiceId, priorImageId)
@@ -167,11 +167,11 @@ class ImageRoutingTest {
         val routing = ImageRouting.parse(manifest())
         val content = RecordContent(emptyList(), imageRouting = routing)
         val record = RunChoiceRecord("infant_007", "B", "b_primary", LifePeriod.INFANT, 1, "돌잡이", "판사봉을 잡는다", "결과")
-        for (choiceId in listOf("A", "B", "C")) {
+        for (choiceId in listOf("A", "B", "C", "D", "E", "F", "G")) {
             for (priorImageId in listOf(null, "img_infant_toys_001", "img_doljabi_grasp_001")) {
                 val choice = record.copy(choiceId = choiceId, eventImageId = priorImageId)
                 val recap = recapMomentsUi(listOf(choice), content).single()
-                val expected = if (choiceId == "B") "img_doljabi_grasp_001" else "img_infant_toys_001"
+                val expected = if (choiceId == "B") "img_doljabi_grasp_001" else "img_infant_doljabi_table_001"
                 assertEquals("$choiceId / $priorImageId", expected, recap.eventImageId)
                 assertEquals(expected, recap.images.first().imageId)
                 assertEquals(priorImageId, choice.eventImageId)

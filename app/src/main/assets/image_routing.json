@@ -1479,6 +1479,13 @@
       "fallbackText": "돌상에 피아노 장난감·판사봉·지폐가 놓여 있다. 아직 아무 물건도 잡지 않았다."
     },
     {
+      "imageId": "img_infant_doljabi_table_001",
+      "assetPath": "followup_20261203/img_infant_doljabi_table_001.png",
+      "fileName": "img_infant_doljabi_table_001.png",
+      "usage": "event",
+      "fallbackText": "돌상에 피아노 장난감·판사봉·5만 원권·실·연필·마이크·청진기가 놓여 있다. 아직 아무 물건도 잡지 않았다."
+    },
+    {
       "imageId": "img_doljabi_grasp_001",
       "assetPath": "cutscenes/week11/img_doljabi_grasp_001.png",
       "fileName": "img_doljabi_grasp_001.png",

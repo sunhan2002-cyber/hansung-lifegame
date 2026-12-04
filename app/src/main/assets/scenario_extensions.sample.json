@@ -68,6 +68,78 @@
       "note": "돌잡이 회상. path_luk_09는 본문에 이미 회상이 있어 중복 표시하지 않는다"
     },
     {
+      "slotId": "recall_dol_thread",
+      "sourceEventId": "infant_007",
+      "sourceChoiceIds": [
+        "D"
+      ],
+      "requiredFlags": [
+        "longevity_thread"
+      ],
+      "blockedFlags": [],
+      "line": "돌잡이 날 실을 잡자, 할머니는 명이 길겠다며 제일 크게 웃었다.",
+      "showIn": [
+        "adult_058",
+        "path_soc_09",
+        "ENDING"
+      ],
+      "note": "돌잡이 회상"
+    },
+    {
+      "slotId": "recall_dol_pencil",
+      "sourceEventId": "infant_007",
+      "sourceChoiceIds": [
+        "E"
+      ],
+      "requiredFlags": [
+        "study_pencil"
+      ],
+      "blockedFlags": [],
+      "line": "돌잡이 날 연필을 데굴데굴 굴리던 그 손이다.",
+      "showIn": [
+        "child_005",
+        "teen_042",
+        "ENDING"
+      ],
+      "note": "돌잡이 회상. teen_042의 '과감하게 찍는다'와 맞물린다"
+    },
+    {
+      "slotId": "recall_dol_mic",
+      "sourceEventId": "infant_007",
+      "sourceChoiceIds": [
+        "F"
+      ],
+      "requiredFlags": [
+        "stage_mic"
+      ],
+      "blockedFlags": [],
+      "line": "돌잡이 날 마이크를 잡고 옹알이로 수상 소감을 하던 그 입이다.",
+      "showIn": [
+        "teen_003",
+        "teen_012",
+        "ENDING"
+      ],
+      "note": "돌잡이 회상"
+    },
+    {
+      "slotId": "recall_dol_stethoscope",
+      "sourceEventId": "infant_007",
+      "sourceChoiceIds": [
+        "G"
+      ],
+      "requiredFlags": [
+        "doctor_stethoscope"
+      ],
+      "blockedFlags": [],
+      "line": "돌잡이 날 청진기로 할아버지 배를 진찰하던 그 아기다.",
+      "showIn": [
+        "infant_008",
+        "path_hea_08",
+        "ENDING"
+      ],
+      "note": "돌잡이 회상"
+    },
+    {
       "slotId": "recall_festival",
       "sourceEventId": "teen_021",
       "sourceChoiceIds": [
@@ -599,7 +671,7 @@
     {
       "titleId": "title_cash_baby",
       "goal": "돌잡이에서 5만 원 잡기",
-      "hint": "돌상 위 세 물건 중 제일 현실적인 것을 잡아 보자."
+      "hint": "돌상 위 일곱 물건 중 제일 현실적인 것을 잡아 보자."
     },
     {
       "titleId": "title_relay",
@@ -640,6 +712,26 @@
       "titleId": "title_interphone",
       "goal": "돌잡이에서 피아노 장난감 잡기",
       "hint": "돌상 위 피아노 장난감을 잡으면 아랫집 인터폰이 바빠진다."
+    },
+    {
+      "titleId": "title_thread_baby",
+      "goal": "돌잡이에서 실 잡기",
+      "hint": "돌상 위 실을 잡으면 할머니가 제일 크게 웃는다."
+    },
+    {
+      "titleId": "title_pencil_baby",
+      "goal": "돌잡이에서 연필 잡기",
+      "hint": "돌상 위 연필을 잡으면 아빠는 감탄하고 엄마는 바빠진다."
+    },
+    {
+      "titleId": "title_mic_baby",
+      "goal": "돌잡이에서 마이크 잡기",
+      "hint": "돌상 위 마이크를 잡고 하객들 앞에서 한마디 해 보자."
+    },
+    {
+      "titleId": "title_doctor_baby",
+      "goal": "돌잡이에서 청진기 잡기",
+      "hint": "돌상 위 청진기를 잡고 할아버지 배에 대 보자."
     },
     {
       "titleId": "title_chick",

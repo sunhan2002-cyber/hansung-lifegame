@@ -14,7 +14,7 @@ class Week13WooyoungCompletionTest {
 
     @Test fun automaticEventJsonLoadsAllRuntimeFields() {
         val events = autoEvents()
-        assertEquals(49, events.size)
+        assertEquals(53, events.size)
         assertTrue(events.any { it.trigger == AutomaticEventTrigger.ELAPSED_TIME })
         assertTrue(events.any { it.triggerRule.stage == ModelAutomaticEventStage.AFTER_EVENT })
         val recordOnly = events.first { it.effect == AutomaticEventEffect.RECORD_ONLY }

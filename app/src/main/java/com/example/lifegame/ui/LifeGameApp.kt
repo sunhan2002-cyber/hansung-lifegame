@@ -53,9 +53,11 @@ import com.example.lifegame.ui.screens.AutoProgressScreen
 import com.example.lifegame.ui.screens.ChapterFocusScreen
 import com.example.lifegame.ui.screens.CharacterSelectScreen
 import com.example.lifegame.ui.screens.DecisionScreen
-import com.example.lifegame.ui.screens.DoljabiCutsceneScreen
+import com.example.lifegame.ui.screens.DoljabiPickScreen
+import com.example.lifegame.ui.screens.DoljabiStage
+import com.example.lifegame.ui.screens.LifePrologueScreen
 import com.example.lifegame.ui.screens.doljabiPreviewAlreadyShown
-import com.example.lifegame.ui.screens.shouldPlayDoljabiCutscene
+import com.example.lifegame.ui.screens.doljabiStageOf
 import com.example.lifegame.domain.model.CutsceneStatus
 import com.example.lifegame.ui.screens.DesignPreviewScreen
 import com.example.lifegame.ui.screens.MotionCompareScreen
@@ -313,12 +315,13 @@ internal fun PlayHost(
     // 화면이 바뀐 직후 잠깐(연타 보호 시간) 터치를 받지 않는다. "계속하기"를 빠르게 여러 번 누르면 첫 터치로 화면이 바뀌고
     // 남은 터치가 새 화면의 같은 자리 버튼(배속 · 초점 고르기 등)을 눌렀다(2026-11-09 작은 화면 실기 확인).
     // 보호는 화면이 바뀐 그 프레임부터 켠다(효과에서 켜면 한두 프레임 늦어 그 사이 터치가 새 화면에 닿는다).
-    val phase = play?.phase
-    var settledPhase by remember { mutableStateOf<PlayPhase?>(null) }
-    val guardingTaps = settledPhase != phase
-    LaunchedEffect(phase) {
+    // 결정 단계 안에서도 돌잡이는 프롤로그 → 고르기 → 결과로 화면이 바뀐다. '확인' 연타가 결과의 '계속하기'를 누르지 않게 함께 본다.
+    val screen = PlayScreenKey(play?.phase, play.doljabiStage())
+    var settledScreen by remember { mutableStateOf<PlayScreenKey?>(null) }
+    val guardingTaps = settledScreen != screen
+    LaunchedEffect(screen) {
         delay(TAP_GUARD_MILLIS)
-        settledPhase = phase
+        settledScreen = screen
     }
     Box(Modifier.fillMaxSize()) {
         if (finishing) {
@@ -376,6 +379,17 @@ internal fun PlayHost(
     }
 }
 
+/** 연타 보호가 보는 화면 단위: 플레이 단계와, 결정 단계 안의 돌잡이 화면(프롤로그 · 고르기 · 그 밖). */
+private data class PlayScreenKey(val phase: PlayPhase?, val doljabi: DoljabiStage)
+
+/** 결정 단계에서 기다리는 돌잡이가 보여 줄 화면. 다른 단계 · 다른 사건이면 NONE. */
+private fun PeriodPlayUiState?.doljabiStage(): DoljabiStage {
+    val state = this ?: return DoljabiStage.NONE
+    val decision = state.decision
+    if (state.phase != PlayPhase.DECISION || decision == null) return DoljabiStage.NONE
+    return doljabiStageOf(decision.eventId, state.outcome != null, state.presentation.cutscene)
+}
+
 @Composable
 private fun PlayPhaseScreen(
     play: PeriodPlayUiState?,
@@ -398,15 +412,22 @@ private fun PlayPhaseScreen(
         PlayPhase.DECISION -> if (play.decision == null) {
             // 사건 머리를 되살리지 못한 결과 화면은 빈 화면 대신 다음 진행으로 넘긴다.
             LaunchedEffect(play.yearKey) { gameViewModel.continueAfterOutcome() }
-        } else if (shouldPlayDoljabiCutscene(play.decision.eventId, play.outcome != null, play.presentation.cutscene)) {
-            // 새 인생의 첫 결정(돌잡이) 앞에서 컷신을 한 번 보여 준다. 재생 중에 앱이 꺼졌으면 다시 처음부터.
-            DoljabiCutsceneScreen(
+        } else when (play.doljabiStage()) {
+            // 새 인생의 첫 결정(돌잡이) 앞에서 프롤로그를 보여 준다. 재생 중에 앱이 꺼졌으면 다시 처음부터.
+            DoljabiStage.PROLOGUE -> LifePrologueScreen(
                 playerName = play.playerName,
+                runKey = play.runKey,
                 onStart = { gameViewModel.setCutsceneStatus(CutsceneStatus.PLAYING) },
                 onFinish = gameViewModel::setCutsceneStatus,
             )
-        } else {
-            DecisionScreen(
+            // 프롤로그를 끝냈거나 건너뛰었으면 돌잡이 그림에서 물건을 골라 확인한다. 결과는 아래 결정 화면이 보여 준다.
+            DoljabiStage.PICK -> DoljabiPickScreen(
+                decision = play.decision,
+                runKey = play.runKey,
+                onConfirm = gameViewModel::chooseDecision,
+                onImageShown = gameViewModel::markEventImageShown,
+            )
+            DoljabiStage.NONE -> DecisionScreen(
                 state = play,
                 onChoose = gameViewModel::chooseDecision,
                 onContinue = gameViewModel::continueAfterOutcome,
