@@ -19,7 +19,7 @@ class ReleaseSecurityTests(unittest.TestCase):
             archive.writestr("AndroidManifest.xml", manifest)
         return path
 
-    def test_current_source_uses_offline_release_and_settings_only_backup(self):
+    def test_current_source_uses_secret_free_release_and_settings_only_backup(self):
         self.assertEqual([], security.audit_source(security.ROOT))
 
     def test_clean_synthetic_package_passes(self):
@@ -42,11 +42,11 @@ class ReleaseSecurityTests(unittest.TestCase):
             self.assertTrue(errors)
             self.assertNotIn(sentinel, " ".join(errors))
 
-    def test_network_permission_is_detected_in_both_manifest_encodings(self):
+    def test_network_permission_is_allowed_in_both_manifest_encodings(self):
         with tempfile.TemporaryDirectory() as directory:
             for encoding in ("utf-8", "utf-16-le"):
                 manifest = "android.permission.INTERNET".encode(encoding)
-                self.assertTrue(security.audit_apk(self.apk(directory, b"code", manifest)))
+                self.assertEqual([], security.audit_apk(self.apk(directory, b"code", manifest)))
 
 
 if __name__ == "__main__":

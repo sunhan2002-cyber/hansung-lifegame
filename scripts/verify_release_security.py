@@ -1,4 +1,4 @@
-"""Verify the offline release boundary without reading or printing local credentials.
+"""Verify the secret-free release boundary without reading or printing local credentials.
 
 Source verification needs no Android SDK. --apk additionally checks the built package's DEX
 and manifest; it never prints a matched token. Use --sentinel with synthetic test data only.
@@ -15,7 +15,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 SETTING_FILE = "lifegame_ui_prefs.xml"
-SECRET_PATTERN = re.compile(rb"sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}")
+SECRET_PATTERN = re.compile(rb"(?:sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}|rdpk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{25,}|AQ\.[A-Za-z0-9_-]{30,})")
 
 
 def audit_source(root: Path) -> list[str]:
@@ -28,8 +28,8 @@ def audit_source(root: Path) -> list[str]:
     main = root / "app/src/main"
     manifest = ET.parse(main / "AndroidManifest.xml").getroot()
     permissions = [item.get(ANDROID + "name") for item in manifest.findall("uses-permission")]
-    if "android.permission.INTERNET" in permissions:
-        errors.append("manifest: offline release must not request INTERNET")
+    if "android.permission.INTERNET" not in permissions:
+        errors.append("manifest: anonymous photo generation requires INTERNET")
     application = manifest.find("application")
     if application is None or application.get(ANDROID + "usesCleartextTraffic") != "false":
         errors.append("manifest: cleartext traffic must be disabled")
@@ -64,9 +64,7 @@ def audit_apk(apk: Path, sentinel: str | None = None) -> list[str]:
         if not dex_files:
             errors.append("apk: no DEX files found")
         manifest = archive.read("AndroidManifest.xml")
-        permission = "android.permission.INTERNET"
-        if permission.encode() in manifest or permission.encode("utf-16-le") in manifest:
-            errors.append("apk: offline release requests INTERNET")
+        # INTERNET is intentional for the anonymous, consent-gated photo client.
         forbidden = [b"OPENAI_API_KEY", b"api.openai.com", b"OpenAiFaceSheetClient"]
         if sentinel:
             forbidden.append(sentinel.encode("utf-8"))

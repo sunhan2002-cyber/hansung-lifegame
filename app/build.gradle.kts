@@ -5,7 +5,7 @@ plugins {
 }
 
 // Provider credentials never become Android resources or BuildConfig fields.
-// Online generation requires an authenticated backend; current builds use the local fallback.
+// Gemini provider credentials live only in the paired server; never compile them into this app.
 
 android {
     namespace = "com.example.lifegame"

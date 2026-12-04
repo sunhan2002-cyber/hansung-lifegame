@@ -184,9 +184,9 @@ class PeriodPlayUiTest {
 
         assertEquals(PlayPhase.AUTO, ui.phase)
         assertEquals(2, ui.yearInPeriod)
-        assertEquals("청소년기 · 2번째 해", ui.place)
+        assertEquals("청소년기", ui.place)
         assertEquals("학원이 늘었다.", ui.log.last().text)
-        assertEquals("청소년기 · 2번째 해", ui.log.last().label)
+        assertEquals("청소년기", ui.log.last().label)
         assertEquals("학업", ui.focus?.label)
         assertEquals("scene/teen_study.png", ui.sceneFile)
         assertEquals(0.4f, ui.periodMarks[1].fill, 0.001f)

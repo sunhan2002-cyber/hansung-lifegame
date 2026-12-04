@@ -571,7 +571,7 @@ private fun ChoiceSheet(
                 )
             }
         } else {
-            InkButton(text = "다음 해로 · ${nextAge}세", enabled = enabled, onClick = onNextYear)
+            InkButton(text = "다음 이야기", enabled = enabled, onClick = onNextYear)
         }
     }
 }

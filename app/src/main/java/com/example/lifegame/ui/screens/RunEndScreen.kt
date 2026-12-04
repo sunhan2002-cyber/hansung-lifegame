@@ -152,7 +152,7 @@ internal fun EndingBody(ending: EndingSummaryUi) {
     FactLines(
         if (death != null) {
             listOf(
-                FactLineUi("시기", "${death.periodName} ${death.yearInPeriod}번째 해", true),
+                FactLineUi("시기", "${death.periodName}", true),
                 FactLineUi("원인", death.cause, true),
             )
         } else {
@@ -195,8 +195,7 @@ internal fun EndingBody(ending: EndingSummaryUi) {
 private fun ChoiceRecord(record: ChoiceRecordUi) {
     Column(Modifier.fillMaxWidth()) {
         Text(
-            text = listOf(record.periodName, record.yearInPeriod.takeIf { it > 0 }?.let { "${it}번째 해" })
-                .filterNot { it.isNullOrBlank() }.joinToString(" · "),
+            text = record.periodName,
             color = LifeGameInkTertiary,
             fontSize = 12.5.sp,
         )

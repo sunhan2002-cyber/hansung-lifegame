@@ -45,8 +45,9 @@ class IterationFeaturesTest {
         assertEquals(first, restored)
         assertEquals(first.size, first.map { it.key }.toSet().size)
         // 해마다 이야기는 한 번만, 그 해 첫 줄로 들어간다.
-        val storyYears = first.filter { it.kind == LogKind.STORY }.map { it.label }
-        assertEquals(storyYears.distinct(), storyYears)
+        val storyKeys = first.filter { it.kind == LogKind.STORY }.map { it.key }
+        assertEquals(storyKeys.distinct(), storyKeys)
+        assertEquals(listOf("영아기", "영아기", "유년기"), first.filter { it.kind == LogKind.STORY }.map { it.label })
         // 화면은 최신이 위: 뒤집으면 마지막 선택 결과가 맨 앞이다.
         assertEquals("선생님이 칭찬해 주었다.", first.asReversed().first().text)
     }

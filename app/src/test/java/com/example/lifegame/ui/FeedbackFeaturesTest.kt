@@ -52,7 +52,7 @@ class FeedbackFeaturesTest {
         assertEquals(stories.lineFor(7L, LifePeriod.CHILD, 1), lines[2].text)
         assertEquals("친구와 놀이터에 갔다.", lines[3].text)
         assertFalse(lines.any { it.text.contains("세상을 처음 배웠다") })
-        assertEquals("유년기 · 1번째 해", lines[3].label)
+        assertEquals("유년기", lines[3].label)
     }
 
     @Test
@@ -60,7 +60,7 @@ class FeedbackFeaturesTest {
         val periods = listOf(period(LifePeriod.INFANT, "영아기", 0))
         val moments = listOf(LifeMoment(LifePeriod.INFANT, 1, "영아기 1번째 해, 세상을 처음 배웠다."))
         val lines = buildLogLines(moments, periods)
-        assertEquals(listOf("영아기 1번째 해, 세상을 처음 배웠다."), lines.map { it.text })
+        assertEquals(listOf("세상을 처음 배웠다."), lines.map { it.text })
     }
 
     @Test

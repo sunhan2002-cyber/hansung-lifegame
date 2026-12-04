@@ -39,7 +39,7 @@ data class RecapMomentUi(
     fun isFirstPerson(shown: ImageCandidate?): Boolean =
         shown != null && (shown.usage == "pov" || (eventImageId != null && shown.imageId == eventImageId))
 
-    val place: String get() = "$periodName · ${yearInPeriod}번째 해"
+    val place: String get() = periodName
 }
 
 data class TitleUi(val titleId: String, val text: String, val description: String)
@@ -86,7 +86,7 @@ fun autoRecordLines(
 ): List<AutoRecordLineUi> = records.map { record ->
     AutoRecordLineUi(
         key = record.triggerToken,
-        label = "${periods.firstOrNull { it.period == record.period }?.displayName ?: record.period.koreanName()} · ${record.yearInPeriod}번째 해",
+        label = "${periods.firstOrNull { it.period == record.period }?.displayName ?: record.period.koreanName()}",
         topic = rules[record.eventId]?.topic.orEmpty(),
         text = record.text,
         changes = record.appliedDelta.toChanges(),

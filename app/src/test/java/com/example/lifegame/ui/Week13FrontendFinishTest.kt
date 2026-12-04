@@ -324,7 +324,7 @@ class Week13FrontendFinishTest {
         assertEquals(records.map { it.text }, lines.map { it.text })
         lines.zip(records).forEach { (line, record) ->
             assertEquals(ruleById.getValue(record.eventId).recordOnly, line.changes.isEmpty())
-            assertTrue(line.label.endsWith("${record.yearInPeriod}번째 해"))
+            assertFalse(line.label.contains("번째 해"))
         }
     }
 

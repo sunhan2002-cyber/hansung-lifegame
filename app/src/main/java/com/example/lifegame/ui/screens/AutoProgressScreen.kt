@@ -169,7 +169,7 @@ fun AutoProgressScreen(
                     YearLog(lines = recent, currentPeriodName = state.periodName)
                 }
             }
-            PeriodTrack(marks = state.periodMarks, yearLabel = "${state.yearInPeriod}번째 해")
+            PeriodTrack(marks = state.periodMarks, yearLabel = null)
             PlaybackBar(
                 playing = state.autoPlaying,
                 speed = state.speed,
@@ -547,11 +547,15 @@ private fun SpeedToggle(speed: Int, onSpeedChange: (Int) -> Unit) {
 }
 
 /**
- * 기록 묶음 머리. 앞(더 최근) 줄과 같은 해면 null(다시 쓰지 않는다). 지금 시기의 해는 "2번째 해", 지난 시기면 "영아기 5번째 해".
- * [label]은 "영아기 · 2번째 해" 모양이다(기록 모델은 그대로 두고 표시만 줄인다).
+ * 기록은 성장 시기만 표시한다. 구버전의 숫자 진행 표기도 제거하며 같은 시기 머리는 반복하지 않는다.
  */
 internal fun yearHeader(label: String, newerLabel: String?, currentPeriodName: String): String? {
-    if (label.isBlank() || label == newerLabel) return null
-    val prefix = "$currentPeriodName · "
-    return if (currentPeriodName.isNotBlank() && label.startsWith(prefix)) label.removePrefix(prefix) else label.replace(" · ", " ")
+    fun periodOnly(value: String?): String {
+        if (value.isNullOrBlank()) return ""
+        val clean = value.substringBefore(" · ").replace(Regex("""\d+번째\s*해"""), "").trim()
+        return clean.ifBlank { currentPeriodName }
+    }
+    val period = periodOnly(label)
+    if (period.isBlank() || period == periodOnly(newerLabel)) return null
+    return period
 }

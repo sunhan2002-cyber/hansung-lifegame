@@ -128,7 +128,7 @@ private const val PROFILE_TITLE = "새 인생"
  * 능력치는 고르지 않고 주사위로 정한다 (2026-11-05 피드백 1번). 굴린 값과 가장 닮은 성향(characters.sample.json)의 플래그가 함께 들어간다.
  * 사진은 선택 기능이다. 동의 · 취소 · 읽기 실패 · 생성 실패 어느 경우에도 기본 모습으로 바로 시작할 수 있다.
  * 사진은 기기 안 참조(URI)만 저장하고 복사 · 기록하지 않는다.
- * [aiFace]는 온라인 생성 연결 상태다. 현재 배포는 연결 전이며 사진을 전송하지 않고 기본 외형을 쓴다.
+ * [aiFace]는 온라인 생성 연결 상태다. 명시적인 외부 전송·공유 동의 후에만 생성한다.
  */
 @Composable
 fun CharacterSelectScreen(
@@ -463,14 +463,13 @@ fun CharacterSelectScreen(
             text = {
                 Text(
                     if (aiFace) {
-                        "고른 사진을 OpenAI 이미지 생성 서버로 보내, 이 게임 화풍의 도트 얼굴(영아기부터 노년기까지 6장)을 만듭니다. " +
-                            "보내는 것은 긴 변 1024px로 줄인 사본 한 장이고, 앱에는 만들어진 얼굴 그림만 저장합니다. " +
-                            "보낸 사진은 OpenAI의 데이터 처리 정책에 따라 처리됩니다. '사진 지우기'로 언제든 지울 수 있습니다."
+                        com.example.lifegame.data.OpenAiPhotoPolicy.CONSENT
                     } else {
                         "온라인 얼굴 생성은 아직 연결되지 않았습니다. 고른 사진은 기기 밖으로 보내지 않고 참조만 저장하며, 캐릭터는 고른 기본 외형으로 표시됩니다. " +
                             "사진과 사진 참조가 포함된 인생 기록은 자동 백업하지 않습니다. '사진 지우기'로 시작 전 사진 참조를 지울 수 있습니다."
                     },
                     color = LifeGameInkSecondary,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = {
@@ -860,7 +859,8 @@ private fun PhotoSection(
     Column(Modifier.fillMaxWidth().testTag("photo_section"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = if (aiFace) {
-                "얼굴이 잘 보이는 정면 사진을 고르면 AI가 그 얼굴로 영아기부터 노년기까지의 도트 얼굴을 만든다. 30초~1분쯤 걸린다. 사진이 없어도 위에서 고른 모습으로 똑같이 시작한다."
+                "사진을 OpenAI로 보내 게임 화풍의 시기별 도트 얼굴 6장을 만든다. API 사용료가 발생할 수 있다. " +
+                    "생성에 수 분 걸릴 수 있으며, 언제든 취소하거나 사진 없이 시작할 수 있다."
             } else {
                 "온라인 얼굴 생성은 아직 연결되지 않았다. 고른 사진은 전송하지 않으며, 위에서 고른 기본 외형으로 시작한다."
             },
@@ -871,12 +871,12 @@ private fun PhotoSection(
         if (photoRef == null) {
             LineButton(text = "사진 고르기", onClick = onPick, modifier = Modifier.testTag("photo_pick"))
         } else {
-            Text("사진 1장 선택됨 (기기 안 참조만 저장)", color = LifeGameInk, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(if (aiFace) "사진 1장 선택됨 · 동의한 얼굴 사본 전송" else "사진 1장 선택됨 (기기 안 참조만 저장)", color = LifeGameInk, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             when (sheet?.status) {
                 GenerationStatus.LOADING -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(color = LifeGameInk, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                     Text(
-                        if (aiFace) "AI가 얼굴을 그리는 중 (30초~1분)" else "기본 모습 준비 중",
+                        if (aiFace) "OpenAI가 시기별 얼굴 6장을 그리는 중" else "기본 모습 준비 중",
                         color = LifeGameInkSecondary,
                         fontSize = 14.sp,
                         modifier = Modifier.weight(1f).testTag("face_loading"),

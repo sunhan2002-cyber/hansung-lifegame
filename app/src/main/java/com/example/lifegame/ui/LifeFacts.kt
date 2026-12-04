@@ -436,7 +436,7 @@ fun buildEndingSummary(
     val endPeriod = state.endingPeriod ?: state.moments.lastOrNull()?.period ?: state.period
     val endedAt = periods.firstOrNull { it.period == endPeriod }?.displayName ?: endPeriod.koreanName()
     val headline = when {
-        death != null && death.early -> "${death.periodName} ${death.yearInPeriod}번째 해에 생을 마쳤다"
+        death != null && death.early -> "${death.periodName}에 생을 마쳤다"
         endingTitle != null -> endingTitle
         death != null -> "${death.periodName}에서 생을 마쳤다"
         else -> "${endedAt}까지 살았다"

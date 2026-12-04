@@ -245,7 +245,7 @@ data class PeriodPlayUiState(
     /** 방금 지나간 자동 사건. 자동 진행 화면에서 카드로 보여 준다. 결정 · 결과 · 결말 중에는 없다. */
     val automaticEvent: AutomaticEventUi? = null,
 ) {
-    val place: String get() = "$periodName · ${yearInPeriod}번째 해"
+    val place: String get() = periodName
 }
 
 /** 화면 상태를 만들 때 필요한 콘텐츠 묶음. 이름 치환은 이미 끝난 상태다. */
