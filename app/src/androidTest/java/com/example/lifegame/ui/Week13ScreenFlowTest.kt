@@ -182,11 +182,12 @@ class Week13ScreenFlowTest {
     }
 
     /** 첫 장면이 다 열려(눈을 다 떠서) 대화 상자에 대사가 들어올 때까지 프레임을 넘긴다. */
-    private fun awaitDialogue(timeoutMs: Long = 10_000) {
+    private fun awaitDialogue(timeoutMs: Long = 30_000) {
         val end = System.currentTimeMillis() + timeoutMs
         while (dialogue() == null) {
             check(System.currentTimeMillis() < end) { "대사가 나타나지 않았다" }
-            compose.mainClock.advanceTimeByFrame()
+            // Poll opening in 64ms steps: per-frame semantics reads exhausted wall time on slow CI.
+            advance(64)
         }
     }
 
