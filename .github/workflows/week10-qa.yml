@@ -93,6 +93,7 @@ jobs:
             result=$?
             trap - EXIT
             timeout 10s adb -s "$ANDROID_SERIAL" logcat -d > build/week10/device/logcat.txt 2>&1 || true
+            timeout 20s adb -s "$ANDROID_SERIAL" pull /sdcard/Android/data/com.example.lifegame/files/dice-native build/week10/device/dice-native >/dev/null 2>&1 || true
             timeout 10s adb -s "$ANDROID_SERIAL" emu kill || true
             kill "$emulator_pid" 2>/dev/null || true
             exit "$result"
@@ -120,6 +121,8 @@ jobs:
           if [ "$FINAL_ACCEPTANCE" != true ]; then
             device_args+=('-Pandroid.testInstrumentationRunnerArguments.class=com.example.lifegame.ui.Week13ScreenFlowTest,com.example.lifegame.ui.Week13FrontendFinishFlowTest,com.example.lifegame.ui.ResultRewardOnceTest,com.example.lifegame.ui.CompletedLifeRecoveryTest,com.example.lifegame.ui.ContentAndSaveFailureTest,com.example.lifegame.ui.ExperienceEffectsTest,com.example.lifegame.ui.HomeLobbyTest,com.example.lifegame.ui.EndingDurabilityRecreationTest,com.example.lifegame.ui.Dice3DTest,com.example.lifegame.ui.PortraitVariantTest,com.example.lifegame.ui.CompletionCelebrationTest,com.example.lifegame.ui.SceneAtmosphereFlowTest,com.example.lifegame.ui.AvatarBlinkTest,com.example.lifegame.ui.SceneDepthTest')
           fi
+          # Fail early on the native-surface presentation regression; retain its pixel comparison.
+          ./gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.example.lifegame.ui.Dice3DTest
           ./gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2 "${device_args[@]}"
           python scripts/verify_android_test_results.py --results app/build/outputs/androidTest-results/connected/debug \
             --require-class com.example.lifegame.ui.Week13ScreenFlowTest \
